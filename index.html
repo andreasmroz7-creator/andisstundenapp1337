@@ -780,7 +780,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '4.46';
+var VERSION = '4.47';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -2751,7 +2751,7 @@ function gsSerien() {  // (4.36, Andi) je Serie nur ein Eintrag; fertig = letzte
     if (!max) St.forEach(function (z) { if (z.nr === sn && z.folgen) max = x.max = z.folgen; }); /* (4.43) Folgenzahl notfalls von TVmaze */
     x.fertig = !!(max && ln && ln.e >= max);
     var nx = St.filter(function (z) { return z.nr > sn; }).sort(function (a, b) { return a.nr - b.nr; })[0]; /* (4.43, Andi) neue Staffel: angekündigt / ab Datum / jetzt da */
-    var hw = ((daten.tvStaffeln || {}).hinweis || {})[x.serie]; if (!nx && hw && hw.nr > sn) nx = { nr: hw.nr };
+    var hw = ((daten.tvStaffeln || {}).hinweis || {})[x.serie]; if (!nx && hw && hw.nr > sn) nx = { nr: hw.nr }; if (nx && !nx.start && hw && hw.nr === nx.nr && /^\d{4}-\d{2}-\d{2}$/.test(hw.wann || '')) nx = { nr: nx.nr, start: hw.wann };
     if (nx) x.neu = { nr: nx.nr, start: nx.start, da: !!(nx.start && nx.start <= iso2(new Date())), ca: !nx.start && hw && hw.nr === nx.nr && /^\d{4}-\d{2}$/.test(hw.wann || '') ? ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'][+hw.wann.slice(5) - 1] + ' ' + hw.wann.slice(0, 4) : (!nx.start && hw && /^\d{4}$/.test(hw.wann || '') ? hw.wann : '') }; });
   return S;
 }
