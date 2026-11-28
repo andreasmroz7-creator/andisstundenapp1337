@@ -780,7 +780,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '4.57';
+var VERSION = '4.58';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -2672,7 +2672,7 @@ try { var tvA = localStorage.getItem('cockpit_tvapp'); if (tvA) $('tvApp').value
 $('tvApp').onchange = function () { try { localStorage.setItem('cockpit_tvapp', this.value); } catch (x) {} };
 // (4.07, Andi 28.11.) gefundene Folgen je Serie merken; Knopf klappt die Liste auf/zu
 function tvSerie() { var t = tvOhneApp(tvLaeuftJetzt() || '').split(' · ')[0] + ((tvOhneApp(tvLaeuftJetzt() || '').split(' · ')[1] || '').match(/^(Staffel|Folge)/) ? '' : ''); t = t.split(' · Staffel')[0].split(' · Folge')[0].replace(/\s*\(pausiert\)$/, '').trim(); return /titel nicht gefunden|^Staffel|^Folge/i.test(t) ? '' : t; }
-function tvKeineFolge(f) { return /^\s*\d{1,2}:\d{2}/.test(f) || /\d:\d{2}\s*\/\s*\d/.test(f) || /^\s*\d{1,3}\s*(min|m|std|h)\.?\s*$/i.test(f); }
+function tvKeineFolge(f) { if (/\d+\s*(sekunden|seconds)\s*(zurück|vorwärts|vor|back|forward)/i.test(f)) return true; /* (4.58, Andi: Knöpfe als Folgen) */ return /^\s*\d{1,2}:\d{2}/.test(f) || /\d:\d{2}\s*\/\s*\d/.test(f) || /^\s*\d{1,3}\s*(min|m|std|h)\.?\s*$/i.test(f); }
 function tvFolgeNr(f) { var m = String(f).match(/(?:(?:staffel|season|sezon|s)\s*0*(\d{1,2})\W{0,3}\s*)?(?:folge|episode|episodio|odcinek|ep\.?|e)\s*0*(\d{1,3})(?!\d)/i) || String(f).match(/^()\s*(\d{1,3})\s*[.:)]/); return m ? { s: +m[1] || 0, e: +m[2] } : null; }
 function tvFolgenOrdnen(E) {  // (4.11, Andi: Folge 8 stand doppelt oben) gleiche Folgen-Nummer zusammenlegen, nach Nummer sortieren
   var Z = [], idx = {}; (E.folgen || []).forEach(function (f, i) { var n = tvFolgeNr(f), k = n ? n.e : 'x' + i, b = (E.bilder || [])[i] || '', d = (E.dauer || [])[i] || 0, inf = (E.info || [])[i] || '', da = (E.datum || [])[i] || '';
