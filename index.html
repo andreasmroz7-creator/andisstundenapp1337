@@ -770,7 +770,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '4.04';
+var VERSION = '4.05';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -1901,7 +1901,7 @@ function startZiel(z) {
     else if (z === 'jarvis') { jvOeffnen(); }
     else if (z === 'depot') { depotZr = '1d'; depotZeichnen(); $('blattD').classList.add('offen'); depotLiveRechnen(); querPruefen(); }
     else if (z === 'geburtstage') { gbZeichnen(); $('blattG').classList.add('offen'); }
-    else if (z === 'tv') { $('blattTv').classList.add('offen'); $('tvLauf').textContent = 'Schaue nach, was läuft …'; tvSenden('status'); }
+    else if (z === 'tv') { tvAutoZeigen(tvAutoGemerkt()); $('blattTv').classList.add('offen'); $('tvLauf').textContent = 'Schaue nach, was läuft …'; tvSenden('status'); }
     else if (z === 'watchlist') { wlZeichnen(); $('blattW').classList.add('offen'); wlLiveRechnen(true); }
     else if (z === 'termine') { tmZeichnen(); $('blattT').classList.add('offen'); }
     else if (z === 'lohn') { lohnJahr = null; lohnZeichnen(); $('blattL').classList.add('offen'); }
@@ -2617,7 +2617,7 @@ function tvSenden(akt) {
           if (T.schlaf != null && $('tvSch')) { $('tvSch').textContent = T.schlaf; [].forEach.call(document.querySelectorAll('#blattTv [data-tv^="schlaf:"]'), function (b) { b.classList.toggle('an', !!T.schlaf && b.dataset.tv === tvSchlafWahl); }); }
           if (T.hell != null && !/^hell:/.test(akt) && Date.now() - tvHellT > 6000 && start > tvHellT) { $('tvHell').value = T.hell; $('tvHellW').textContent = T.hell + ' %'; } // (4.00, Andi: Regler sprang zurück) nur übernehmen, wenn er seit dem Senden nicht angefasst wurde
           if (T.kino && $('tvKino')) $('tvKino').textContent = T.kino.geraet ? 'Soundbar: ' + T.kino.geraet + (T.kino.laut != null ? ' · Lautstärke ' + T.kino.laut + ' %' : '') + (T.kino.an ? ' · läuft' : '') : '';
-          if (T.auto) { $('tvAutoI').classList.toggle('an', !!T.auto.intro); $('tvAutoW').classList.toggle('an', !!T.auto.weiter); }
+          if (T.auto) { tvAutoZeigen(T.auto); try { localStorage.setItem('cockpit_tvauto', JSON.stringify(T.auto)); } catch (x) {} }
           if (akt === 'status') { $('tvLauf').textContent = a.text || 'Gerade läuft nichts.'; return; }
           if (akt === 'folgen' && T.folgen) $('tvFolgen').innerHTML = T.folgen.length ? '<div class="wltr">' + esc(T.app || 'Folgen') + '</div>' + T.folgen.map(function (f) { return '<div class="suz" data-folge="' + esc(f) + '"><div><b>' + esc(f.length > 70 ? f.slice(0, 70) + '…' : f) + '</b></div><i>›</i></div>'; }).join('') : '';
         });
@@ -2627,7 +2627,11 @@ function tvSenden(akt) {
 }
 [].forEach.call(document.querySelectorAll('#blattTv [data-tv]'), function (b) { b.onclick = function () { tvSenden(b.dataset.tv); }; });
 // (4.01, Andi 28.11.) Schalter: der Mac drückt „Intro überspringen“ selbst / startet im Abspann die nächste Folge (ganze Breite klickbar)
-['I', 'W'].forEach(function (b) { $('tvAuto' + b).onclick = function () { var an = !this.classList.contains('an'); this.classList.toggle('an', an); tvSenden('auto:' + (b === 'I' ? 'intro' : 'weiter') + ':' + (an ? 1 : 0)); }; });
+// (4.05, Andi 28.11.: nach Neustart standen die Schalter auf aus) Stand merken und sofort zeigen, der Mac bestätigt danach
+function tvAutoZeigen(A) { $('tvAutoI').classList.toggle('an', !!A.intro); $('tvAutoW').classList.toggle('an', !!A.weiter); }
+function tvAutoGemerkt() { try { return JSON.parse(localStorage.getItem('cockpit_tvauto') || '{}') || {}; } catch (x) { return {}; } }
+tvAutoZeigen(tvAutoGemerkt());
+['I', 'W'].forEach(function (b) { $('tvAuto' + b).onclick = function () { var an = !this.classList.contains('an'), A = tvAutoGemerkt(); this.classList.toggle('an', an); A[b === 'I' ? 'intro' : 'weiter'] = an; try { localStorage.setItem('cockpit_tvauto', JSON.stringify(A)); } catch (x) {} tvSenden('auto:' + (b === 'I' ? 'intro' : 'weiter') + ':' + (an ? 1 : 0)); }; });
 $('tvSuch').onclick = function () { var q = $('tvQ').value.trim(); if (q) { $('tvQ').blur(); tvSenden('suche:' + $('tvApp').value + ':' + q); } };
 $('tvQ').onkeydown = function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); $('tvSuch').onclick(); } };
 $('tvHell').oninput = function () { tvHellT = Date.now(); $('tvHellW').textContent = this.value + ' %'; };
