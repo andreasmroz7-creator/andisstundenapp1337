@@ -780,7 +780,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '4.56';
+var VERSION = '4.57';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -1342,7 +1342,7 @@ function blattZu(bl) {
   var L = [].slice.call(document.querySelectorAll('.blatt .koerper')), plan = null;
   function alle() { plan = null; L.forEach(pruefe); }
   function bald() { if (!plan) plan = requestAnimationFrame(alle); }
-  if (window.MutationObserver) { var mo = new MutationObserver(bald); L.forEach(function (k) { mo.observe(k, { childList: true, subtree: true, characterData: true }); }); [].forEach.call(document.querySelectorAll('.blatt'), function (b) { mo.observe(b, { attributes: true, attributeFilter: ['class'] }); }); }
+  if (window.MutationObserver) { var mo = new MutationObserver(bald); L.forEach(function (k) { mo.observe(k, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'style'] }); }); /* (4.57, Andi: nach Aufklappen gesperrt) auch Auf-/Zuklappen (Klassen) neu prüfen */ [].forEach.call(document.querySelectorAll('.blatt'), function (b) { mo.observe(b, { attributes: true, attributeFilter: ['class'] }); }); }
   if (window.ResizeObserver) { var ro = new ResizeObserver(bald); L.forEach(function (k) { ro.observe(k); }); }
   window.addEventListener('resize', bald);
 })();
@@ -2751,7 +2751,7 @@ function gsNeuZeile() {  // (4.50, Andi) neue Staffel/Fortsetzung jetzt da: 14 T
   S.forEach(function (x) { if (x.fertig && x.neu && x.neu.da && x.neu.start >= gi && !schon(x.serie, x.neu.nr)) T.push(esc(x.serie) + ': Staffel ' + x.neu.nr + ' ist da'); if (x.fort && x.fort.da && x.fort.start >= gi && !schon(x.fort.titel)) T.push('„' + esc(x.fort.titel) + '“ ist da'); });
   return T.length ? '<div class="tvin gsneuz" data-ziel="geschaut"><span class="gsneup"></span><div><b>Neu zum Schauen</b><small>' + T.join(' · ') + '</small></div><i>›</i></div>' : ''; }
 function gsScrollFix() {  // (4.55, Andi: nach dem Aufklappen ließ sich manchmal nicht scrollen) iOS den Scrollbereich neu berechnen lassen
-  var ko = document.querySelector('#blattGs .koerper') || $('gsKoerper'); if (!ko) return; var y = ko.scrollTop;
+  var ko = document.querySelector('#blattGs .koerper') || $('gsKoerper'); if (!ko) return; var y = ko.scrollTop; ko.classList.remove('ohnescroll');
   ko.style.overflowY = 'hidden'; void ko.offsetHeight; ko.style.overflowY = ''; ko.scrollTop = y;
   setTimeout(function () { var y2 = ko.scrollTop; ko.style.overflowY = 'hidden'; void ko.offsetHeight; ko.style.overflowY = ''; ko.scrollTop = y2; }, 300); }
 function gsDetail(x) {  // (4.52/4.53, Andi) Staffel 1 Folge 1 … oben; bei mehreren Staffeln erst Staffeln, antippen = Folgen; Länge aus TVmaze, wenn nicht gemessen
@@ -2767,6 +2767,8 @@ function gsDetail(x) {  // (4.52/4.53, Andi) Staffel 1 Folge 1 … oben; bei meh
       '<div class="tvfd">' + (bok ? '<img class="tvfbg" src="' + esc(bi) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '<div class="tvfdt"><b>' + esc((a.folge || t1) + (nm ? ' · ' + nm : '')) + '</b><span>' + (m ? 'Länge: ' + m + ' Min.' : 'Länge unbekannt') + (dat ? ' · ' + esc(dat) : '') + '</span>' + (inf ? '<p class="tvfinfo">' + esc(inf) + '</p>' : '') + '</div></div></div>'; };
   A.forEach(function (a) { var n = tvFolgeNr(a.folge || ''), sn = n ? (n.s || 1) : 0; if (!G[sn]) { G[sn] = []; R.push(sn); } G[sn].push([a, n]); });
   var mehr = R.filter(function (k) { return k > 0; }).length > 1;
+  var FM = x.film ? ((((daten.tvStaffeln || {}).serien || {})._filme || {})[x.serie] || null) : null; /* (4.57, Andi: Beekeeper ohne Bild) Film: Bild + Kurzinfo aus Wikipedia */
+  if (FM && (FM.b || FM.i)) { var a0 = A[0], m0 = a0 && a0.min; return '<div class="tvfd" style="display:block;margin:6px 0 4px;border:0;background:none;padding:6px 0">' + (FM.b ? '<img class="tvfbg" style="aspect-ratio:auto;max-height:340px;object-fit:contain;background:none" src="' + esc(FM.b) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '<div class="tvfdt"><b>' + esc(x.serie) + '</b><span>' + (m0 ? 'Länge: ' + (m0 >= 60 ? Math.floor(m0 / 60) + ' Std. ' + (m0 % 60 ? m0 % 60 + ' Min.' : '') : m0 + ' Min.') : '') + (a0 && !a0.nachgetragen ? (m0 ? ' · ' : '') + 'geschaut ' + esc(gsWann(a0.ende)) : '') + '</span>' + (FM.i ? '<p class="tvfinfo">' + esc(FM.i) + '</p>' : '') + '</div></div>'; }
   if (!mehr) { A.forEach(function (a) { h += zeile(a, tvFolgeNr(a.folge || ''), false); }); return h; }
   R.forEach(function (sn) { var Z = G[sn]; if (!sn) { Z.forEach(function (z) { h += zeile(z[0], z[1], false); }); return; }
     var sum = 0; Z.forEach(function (z) { var m = z[0].min != null ? z[0].min : (z[1] ? LG[sn + '-' + z[1].e] : 0); sum += m || 0; });
