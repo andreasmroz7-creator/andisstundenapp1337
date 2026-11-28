@@ -780,7 +780,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '4.31';
+var VERSION = '4.32';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -1395,10 +1395,10 @@ function blattZu(bl) {
     }
     var b = bl, i = inn;
     if (weg) {
-      i.style.transition = 'transform .22s cubic-bezier(.2,.7,.3,1), filter .22s ease-out'; i.style.transform = 'translateX(' + w + 'px)'; unschaerfe([i], 3); b.style.transition = 'background .22s'; b.style.background = 'rgba(0,0,0,0)';
+      i.style.transition = 'transform .22s cubic-bezier(.2,.7,.3,1), filter .22s ease-out'; i.style.transform = 'translateX(' + w + 'px)'; unschaerfe([i], 3); b.style.transition = 'background .22s'; b.style.background = 'rgba(0,0,0,0)'; b.style.pointerEvents = 'none'; /* (4.32) beim Wegwischen sofort Berührungen durchlassen */
       setTimeout(function () {
         var vs = b.dataset.vonstart; delete b.dataset.vonstart; if (vs) document.body.classList.add('zumstart');
-        b.classList.remove('offen'); b.classList.remove('auf'); i.style.transition = ''; i.style.transform = ''; i.style.boxShadow = ''; i.style.filter = ''; i.style.willChange = ''; b.style.transition = ''; b.style.background = '';
+        b.classList.remove('offen'); b.classList.remove('auf'); i.style.transition = ''; i.style.transform = ''; i.style.boxShadow = ''; i.style.filter = ''; i.style.willChange = ''; b.style.transition = ''; b.style.background = ''; b.style.pointerEvents = '';
         if (vs) { startZeichnen(true); document.body.classList.remove('zumstart'); document.body.classList.remove('versteckt'); }
       }, 230); stKl = null;
       bl = inn = null; an = false; dx = 0;
@@ -1898,7 +1898,8 @@ function startWeg() {
 function startZeigen(sofort) {
   var s = $('start'); document.body.classList.add('zumstart');
   setTimeout(function () {
-    startZeichnen(); s.classList.add('klein'); s.classList.remove('aus'); void s.offsetWidth; s.classList.remove('weg'); s.classList.remove('klein'); s.scrollTop = 0;
+    if (sofort) { startZeichnen(true); s.classList.remove('auftritt'); s.style.transition = 'opacity .28s ease'; s.style.opacity = '0'; s.classList.remove('aus'); s.classList.remove('weg'); s.classList.remove('klein'); s.scrollTop = 0; void s.offsetWidth; s.style.opacity = ''; setTimeout(function () { s.style.transition = ''; }, 320); } /* (4.32, Andi: erster Wisch nach dem Schließen ging nicht) ohne Zoom/Unschärfe zurück, damit sofort scrollbar */
+    else { startZeichnen(); s.classList.add('klein'); s.classList.remove('aus'); void s.offsetWidth; s.classList.remove('weg'); s.classList.remove('klein'); s.scrollTop = 0; }
     setTimeout(function () { document.body.classList.remove('zumstart'); document.body.classList.remove('versteckt'); }, 450);
   }, sofort ? 0 : 230);
 }
