@@ -780,7 +780,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '4.54';
+var VERSION = '4.55';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -2750,6 +2750,10 @@ function gsNeuZeile() {  // (4.50, Andi) neue Staffel/Fortsetzung jetzt da: 14 T
   var schon = function (name, st) { name = String(name).toLowerCase(); var lf = function (t) { t = String(t || '').toLowerCase(); if (t.split(' · ')[0] !== name) return false; if (!st) return true; var n = tvFolgeNr(t.split(' · ').slice(1).join(' · ')); return !!(n && n.s >= st); }; return lf(jt) || L.some(function (e) { return lf(e.serie + (e.folge ? ' · ' + e.folge : '')); }); };
   S.forEach(function (x) { if (x.fertig && x.neu && x.neu.da && x.neu.start >= gi && !schon(x.serie, x.neu.nr)) T.push(esc(x.serie) + ': Staffel ' + x.neu.nr + ' ist da'); if (x.fort && x.fort.da && x.fort.start >= gi && !schon(x.fort.titel)) T.push('„' + esc(x.fort.titel) + '“ ist da'); });
   return T.length ? '<div class="tvin gsneuz" data-ziel="geschaut"><span class="gsneup"></span><div><b>Neu zum Schauen</b><small>' + T.join(' · ') + '</small></div><i>›</i></div>' : ''; }
+function gsScrollFix() {  // (4.55, Andi: nach dem Aufklappen ließ sich manchmal nicht scrollen) iOS den Scrollbereich neu berechnen lassen
+  var ko = document.querySelector('#blattGs .koerper') || $('gsKoerper'); if (!ko) return; var y = ko.scrollTop;
+  ko.style.overflowY = 'hidden'; void ko.offsetHeight; ko.style.overflowY = ''; ko.scrollTop = y;
+  setTimeout(function () { var y2 = ko.scrollTop; ko.style.overflowY = 'hidden'; void ko.offsetHeight; ko.style.overflowY = ''; ko.scrollTop = y2; }, 300); }
 function gsDetail(x) {  // (4.52/4.53, Andi) Staffel 1 Folge 1 … oben; bei mehreren Staffeln erst Staffeln, antippen = Folgen; Länge aus TVmaze, wenn nicht gemessen
   var A = x.alle.slice().sort(function (a, b) { var na = tvFolgeNr(a.folge || ''), nb = tvFolgeNr(b.folge || ''); return (na ? (na.s || 1) * 1000 + na.e : 0) - (nb ? (nb.s || 1) * 1000 + nb.e : 0) || a.ende - b.ende; }), G = {}, R = [], h = '';
   var LG = ((((daten.tvStaffeln || {}).serien || {})[x.serie]) || {}).laengen || {};
@@ -2783,7 +2787,7 @@ function gsZeigen() {
     h += '<div class="gsser"><div class="suz gsz' + (x.fertig ? ' gsfertig' : '') + '" data-gs="' + si + '"><div><b>' + esc(x.serie) + '</b><small>' + (x.fertig ? (x.neu ? (x.neu.da ? 'Staffel ' + x.neu.nr + ' jetzt verfügbar' : 'Fertig geschaut · Staffel ' + x.neu.nr + (x.neu.start ? ' ab ' + x.neu.start.split('-').reverse().map(Number).join('.') : ' angekündigt' + (x.neu.ca ? ', ab ' + x.neu.ca : ''))) : 'Fertig geschaut' + (e.nachgetragen ? '' : ' · ' + gsWann(e.ende))) : (e.folge ? 'Zuletzt ' + esc(e.folge) + (e.nachgetragen ? '' : ' · ') : '') + (e.nachgetragen ? '' : gsWann(e.ende))) + (x.max && !x.fertig ? ' · ' + x.folgen.length + ' von ' + x.max + ' Folgen' : '') + (x.fort ? '<span class="gsfort">' + (x.fort.da ? 'Fortsetzung „' + esc(x.fort.titel) + '“ jetzt verfügbar' : 'Fortsetzung „' + esc(x.fort.titel) + '“ ' + (x.fort.start ? 'ab ' + x.fort.start.split('-').reverse().map(Number).join('.') : 'angekündigt' + (x.fort.ca ? ', ab ' + x.fort.ca : ''))) + '</span>' : '') + '</small></div>' + (x.fertig ? '<span class="gshaken' + ((x.neu && x.neu.da) || (x.fort && x.fort.da) ? ' grau' : '') + '"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>' : '') + '<i class="gspf">›</i></div>' +
       '<div class="gsdet">' + gsDetail(x) + '</div></div>'; });
   $('gsKoerper').innerHTML = h;
-  [].forEach.call($('gsKoerper').querySelectorAll('[data-gs]'), function (r) { r.onclick = function () { r.parentNode.classList.toggle('auf'); }; }); [].forEach.call($('gsKoerper').querySelectorAll('.gsst'), function (k) { k.onclick = function () { k.parentNode.classList.toggle('auf'); }; }); /* (4.53, Andi) Staffel antippen = Folgen */ /* (4.37, Andi) Serie antippen = alle geschauten Folgen */
+  [].forEach.call($('gsKoerper').querySelectorAll('[data-gs]'), function (r) { r.onclick = function () { r.parentNode.classList.toggle('auf'); gsScrollFix(); }; }); [].forEach.call($('gsKoerper').querySelectorAll('.gsst'), function (k) { k.onclick = function () { k.parentNode.classList.toggle('auf'); gsScrollFix(); }; }); /* (4.53, Andi) Staffel antippen = Folgen */ /* (4.37, Andi) Serie antippen = alle geschauten Folgen */
 }
 function tvLaeuftHolen(kopf) { gsHolen(kopf);
   if (Date.now() - tvLaeuftT < 30000) return Promise.resolve(); tvLaeuftT = Date.now();
