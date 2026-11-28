@@ -780,7 +780,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '4.41';
+var VERSION = '4.42';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -2704,7 +2704,12 @@ function tvPlatzHalten(ko) {  // (4.40, Andi: nach dem Zuklappen gesperrt) Leerr
 }
 function tvPlatzWeg(oben) { var ko = document.querySelector('#blattTv .koerper'); if (ko) { ko.style.paddingBottom = ''; if (oben) ko.scrollTop = 0; } }
 
-$('tvFolgenK').onclick = function () { if (tvFolgenDa() && !tvFolgenOffen) { tvPlatzWeg(); tvFolgenAuf(true); tvFolgenZeigen(); return; } if (tvFolgenOffen) { var kb = $('tvFolgenK'), ko = document.querySelector('#blattTv .koerper'), y0 = kb.getBoundingClientRect().top; if (ko) ko.style.paddingBottom = ko.scrollHeight + 'px'; tvFolgenAuf(false); tvFolgenZeigen(); if (ko) { ko.scrollTop += kb.getBoundingClientRect().top - y0; tvPlatzHalten(ko); } return; } /* (4.18, Andi: „springt immer noch“) nichts wandert: unten bleibt Platz, bis man selbst hochscrollt */ /* (4.13, Andi) beim Zuklappen nicht nach oben springen: Knopf bleibt an seiner Stelle */ tvFolgenWill = true; tvSenden('folgen'); };
+$('tvFolgenK').onclick = function () { if (tvFolgenDa() && !tvFolgenOffen) { tvPlatzWeg(); tvFolgenAuf(true); tvFolgenZeigen(); return; } if (tvFolgenOffen) { var kb = $('tvFolgenK'), ko = document.querySelector('#blattTv .koerper'), y0 = kb.getBoundingClientRect().top, ys = ko ? ko.scrollTop : 0;
+    tvFolgenAuf(false); tvFolgenZeigen();
+    if (ko) { var ziel = Math.max(0, Math.min(ko.scrollHeight - ko.clientHeight, ys + kb.getBoundingClientRect().top - y0)); var von = ko.scrollTop; /* Browser hat schon begrenzt */
+      ko.style.overflowY = 'hidden'; void ko.offsetHeight; ko.style.overflowY = ''; /* (4.42) iOS: Scrollbereich neu berechnen lassen */
+      if (Math.abs(ziel - von) > 2) ko.scrollTop = ziel; }
+    return; } /* (4.42, Andi: nach Zuklappen gesperrt) ohne Leerraum-Trick – Knopf bleibt im Bild, nichts kann festhängen */ /* (4.13, Andi) beim Zuklappen nicht nach oben springen: Knopf bleibt an seiner Stelle */ tvFolgenWill = true; tvSenden('folgen'); };
 $('tvFolgen').onclick = function (ev) { if (ev.target.closest('[data-neu]')) { tvFolgenWill = true; tvSenden('folgen'); return; } var e = ev.target.closest('[data-folge]'); if (e) { tvSenden('waehle:' + e.dataset.folge); return; } var r = ev.target.closest('[data-auf]'); if (r) { var z = r.parentNode, war = z.classList.contains('auf'); [].forEach.call(document.querySelectorAll('#tvFolgen .tvfz.auf'), function (x) { x.classList.remove('auf'); }); if (!war) z.classList.add('auf'); } }; // (4.10, Andi) Folge antippen = Details, erst „Abspielen“ startet
 // (4.03, Andi 28.11.) Siri-Kurzbefehle vom iPhone, die der Mac nicht beantworten konnte (Mac aus / Dashboard zu), liegen als jarvis/s_siri<JJJJMMTTHHMMSS>.json bereit:
 // beim Öffnen der App hier eintragen (Stunden mit Datum des Siri-Befehls; „Ich fang an“ & Co. nur, wenn höchstens 15 Min. alt)
