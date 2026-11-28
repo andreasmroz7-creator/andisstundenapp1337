@@ -780,7 +780,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '4.27';
+var VERSION = '4.28';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -2724,8 +2724,9 @@ function gsHolen(kopf) {  // (4.21) tv/geschaut.json (schreibt der Mac, wenn ein
 }
 try { daten.tvGeschaut = JSON.parse(localStorage.getItem('cockpit_tvgeschaut') || 'null'); } catch (x) {}
 function gsZeigen() {
-  var L = (daten.tvGeschaut && daten.tvGeschaut.liste) || [], h = '', tag = '';
-  if (!L.length) { $('gsKoerper').innerHTML = '<p class="hinweis">Noch nichts. Sobald du am Mac eine Folge oder einen Film mindestens 5 Minuten geschaut hast und die nächste anfängt (oder 10 Minuten nichts läuft), steht es hier.</p>'; return; }
+  var L = (daten.tvGeschaut && daten.tvGeschaut.liste) || [], h = '', tag = '', jt = tvOhneApp(tvLaeuftJetzt());
+  if (jt) h += '<div class="wltr">Läuft gerade</div><div class="suz gsz"><div><b class="tvkl" style="animation-delay:-' + (Date.now() % 3200) + 'ms">' + esc(jt.split(' · ')[0]) + '</b>' + (jt.split(' · ').slice(1).join(' · ') ? '<small>' + esc(jt.split(' · ').slice(1).join(' · ')) + '</small>' : '') + '</div><span class="gsw"><small>wird eingetragen,<br>wenn sie zu Ende ist</small></span></div>'; /* (4.28, Andi) */
+  if (!L.length) { $('gsKoerper').innerHTML = h + '<p class="hinweis">' + (jt ? 'Fertig Geschautes steht dann hier: ' : 'Noch nichts. ') + 'Sobald du am Mac eine Folge oder einen Film mindestens 5 Minuten geschaut hast und die nächste anfängt (oder 10 Minuten nichts läuft), steht es hier.</p>'; return; }
   L.forEach(function (e) { var d = new Date(e.ende * 1000), w = gsWann(e.ende).replace(/ \d\d:\d\d$/, ''); if (w !== tag) { tag = w; h += '<div class="wltr">' + esc(w.charAt(0).toUpperCase() + w.slice(1)) + '</div>'; }
     h += '<div class="suz gsz"><div><b>' + esc(e.serie) + '</b>' + (e.folge ? '<small>' + esc(e.folge) + '</small>' : '') + '</div><span class="gsw">' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + '<br><small>' + e.min + ' Min.</small></span></div>'; });
   $('gsKoerper').innerHTML = h;
