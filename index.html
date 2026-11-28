@@ -781,7 +781,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '4.65';
+var VERSION = '4.66';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -2789,17 +2789,19 @@ function gsNeuZeile() {  // (4.50, Andi) neue Staffel/Fortsetzung jetzt da: 14 T
   S.forEach(function (x) { if (x.fertig && x.neu && x.neu.da && x.neu.start >= gi && !schon(x.serie, x.neu.nr)) T.push(esc(x.serie) + ': Staffel ' + x.neu.nr + ' ist da'); if (x.fort && x.fort.da && x.fort.start >= gi && !schon(x.fort.titel)) T.push('„' + esc(x.fort.titel) + '“ ist da'); });
   return T.length ? '<div class="tvin gsneuz" data-ziel="geschaut"><span class="gsneup"></span><div><b>Neu zum Schauen</b><small>' + T.join(' · ') + '</small></div><i>›</i></div>' : ''; }
 function gsScrollFix() { var ko = document.querySelector('#blattGs .koerper'); if (ko) ko.classList.remove('ohnescroll'); } /* (4.59) kein overflow-Umschalten mehr – das hat auf dem iPhone das Scrollen kurz blockiert */
+function gsEchterName(t) { t = String(t || '').trim(); return /^((folge|episode|odcinek|episodio|épisode|chapter|kapitel|teil|part|ep\.?)\s*\d+|\d+)$/i.test(t) ? '' : t; }
 function gsDetail(x) {  // (4.52/4.53, Andi) Staffel 1 Folge 1 … oben; bei mehreren Staffeln erst Staffeln, antippen = Folgen; Länge aus TVmaze, wenn nicht gemessen
   var A = x.alle.slice().sort(function (a, b) { var na = tvFolgeNr(a.folge || ''), nb = tvFolgeNr(b.folge || ''); return (na ? (na.s || 1) * 1000 + na.e : 0) - (nb ? (nb.s || 1) * 1000 + nb.e : 0) || a.ende - b.ende; }), G = {}, R = [], h = '';
   var LG = ((((daten.tvStaffeln || {}).serien || {})[x.serie]) || {}).laengen || {};
   var EP = ((((daten.tvStaffeln || {}).serien || {})[x.serie]) || {}).eps || {}, FA = tvFolgenAlle()[x.serie] || null, FI = {}; /* (4.56, Andi) Bild + Kurzinfo wie in der Folgenliste: zuerst von der Seite, sonst aus der Serien-Datenbank */
   if (FA && FA.folgen) FA.folgen.forEach(function (f, i) { var nn = tvFolgeNr(f); if (nn) FI[nn.e] = { b: (FA.bilder || [])[i] || '', i: (FA.info || [])[i] || '', n: tvFolgeText(f, x.serie), d: (FA.dauer || [])[i] || 0, da: (FA.datum || [])[i] || '' }; });
   var zeile = function (a, n, kurz) { var k = n ? (n.s || 1) + '-' + n.e : '', tv = EP[k] || {}, se = n && (n.s || 1) === 1 && FI[n.e] ? FI[n.e] : null;
-    var m = a.min != null ? a.min : (k && LG[k]) || (se && se.d) || null, bi = (se && se.b) || tv.b || '', bok = /^(https?:\/\/|data:image\/)/.test(bi), inf = (se && se.i && se.i !== x.serie ? se.i : '') || tv.i || '', nm = tv.n || '', dat = (se && se.da) || (tv.d ? tv.d.split('-').reverse().map(Number).join('.') : '');
+    var m = a.min != null ? a.min : (k && LG[k]) || (se && se.d) || null, bi = (se && se.b) || tv.b || '', bok = /^(https?:\/\/|data:image\/)/.test(bi), inf = (se && se.i && se.i !== x.serie ? se.i : '') || tv.i || '', nm = gsEchterName(tv.n) || gsEchterName(se && se.n), dat = (se && se.da) || (tv.d ? tv.d.split('-').reverse().map(Number).join('.') : '');
     var t1 = kurz && n ? 'Folge ' + n.e : (a.folge || a.titel || 'Film'), unter = (a.nachgetragen ? '' : gsWann(a.ende) + (m ? ' · ' : '')) + (m ? m + ' Min.' : '');
-    if (!n || (!bok && !inf && !nm)) return '<div class="gsfz"><span>' + esc(t1) + '</span><span>' + esc(unter) + '</span></div>';
-    return '<div class="tvfz gsfb"><div class="suz' + (bok ? ' mitbild' : '') + '">' + (bok ? '<img class="tvfb" src="' + esc(bi) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.remove(\'mitbild\');this.remove()">' : '') + '<div><b>' + esc(t1 + (nm ? ' · ' + nm : '')) + '</b>' + (unter ? '<small class="tvfdau">' + esc(unter) + '</small>' : '') + '</div><i>›</i></div>' +
-      '<div class="tvfd">' + (bok ? '<img class="tvfbg" src="' + esc(bi) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '<div class="tvfdt"><b>' + esc((a.folge || t1) + (nm ? ' · ' + nm : '')) + '</b><span>' + (m ? 'Länge: ' + m + ' Min.' : 'Länge unbekannt') + (dat ? ' · ' + esc(dat) : '') + '</span>' + (inf ? '<p class="tvfinfo">' + esc(inf) + '</p>' : '') + '</div></div></div>'; };
+    if (n) t1 = nm || 'Folge ' + n.e; /* (4.66, Andi: „Folge 2 · Odcinek 2“ / „Folge 1 · Episode 1“) echter Folgenname, sonst nur „Folge N“ */
+    if (!n || (!bok && !inf && !nm)) return '<div class="gsfz"><span>' + esc(t1 || (a.folge || '')) + '</span><span>' + esc(unter) + '</span></div>';
+    return '<div class="tvfz gsfb"><div class="suz' + (bok ? ' mitbild' : '') + '">' + (bok ? '<img class="tvfb" src="' + esc(bi) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.remove(\'mitbild\');this.remove()">' : '') + '<div>' + (t1 ? '<b>' + esc(t1) + '</b>' : '') + (unter ? '<small class="tvfdau">' + esc(unter) + '</small>' : '') + '</div><i>›</i></div>' +
+      '<div class="tvfd">' + (bok ? '<img class="tvfbg" src="' + esc(bi) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '<div class="tvfdt"><b>' + esc(t1) + '</b><span>' + (m ? 'Länge: ' + m + ' Min.' : 'Länge unbekannt') + (dat ? ' · ' + esc(dat) : '') + '</span>' + (inf ? '<p class="tvfinfo">' + esc(inf) + '</p>' : '') + '</div></div></div>'; };
   A.forEach(function (a) { var n = tvFolgeNr(a.folge || ''), sn = n ? (n.s || 1) : 0; if (!G[sn]) { G[sn] = []; R.push(sn); } G[sn].push([a, n]); });
   var mehr = R.filter(function (k) { return k > 0; }).length > 1;
   var FM = x.film ? ((((daten.tvStaffeln || {}).serien || {})._filme || {})[x.serie] || null) : null; /* (4.57, Andi: Beekeeper ohne Bild) Film: Bild + Kurzinfo aus Wikipedia */
