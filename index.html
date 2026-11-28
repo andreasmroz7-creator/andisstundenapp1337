@@ -780,7 +780,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '4.37';
+var VERSION = '4.38';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -2737,7 +2737,7 @@ function gsZeigen() {
   h += '<div class="wltr">Serien &amp; Filme</div>';
   S.forEach(function (x, si) { var e = x.letzte;
     h += '<div class="gsser"><div class="suz gsz' + (x.fertig ? ' gsfertig' : '') + '" data-gs="' + si + '"><div><b>' + esc(x.serie) + '</b><small>' + (x.fertig ? 'Fertig geschaut · ' + gsWann(e.ende) : (e.folge ? 'Zuletzt ' + esc(e.folge) + ' · ' : '') + gsWann(e.ende)) + (x.max && !x.fertig ? ' · ' + x.folgen.length + ' von ' + x.max + ' Folgen' : '') + '</small></div>' + (x.fertig ? '<span class="gshaken"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>' : '') + '<i class="gspf">›</i></div>' +
-      '<div class="gsdet">' + x.alle.map(function (a) { var d = new Date(a.ende * 1000); return '<div class="gsfz"><span>' + esc(a.folge || a.titel || 'Film') + '</span><span>' + esc(gsWann(a.ende)) + ' · ' + a.min + ' Min.</span></div>'; }).join('') + '</div></div>'; });
+      '<div class="gsdet">' + x.alle.slice().sort(function (a, b) { var na = tvFolgeNr(a.folge || ''), nb = tvFolgeNr(b.folge || ''); return (nb ? nb.e : 0) - (na ? na.e : 0) || b.ende - a.ende; }).map(function (a) { var d = new Date(a.ende * 1000); return '<div class="gsfz"><span>' + esc(a.folge || a.titel || 'Film') + '</span><span>' + (a.nachgetragen ? 'nachgetragen' : esc(gsWann(a.ende))) + ' · ' + a.min + ' Min.</span></div>'; }).join('') + '</div></div>'; });
   $('gsKoerper').innerHTML = h;
   [].forEach.call($('gsKoerper').querySelectorAll('[data-gs]'), function (r) { r.onclick = function () { r.parentNode.classList.toggle('auf'); }; }); /* (4.37, Andi) Serie antippen = alle geschauten Folgen */
 }
