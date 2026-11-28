@@ -780,7 +780,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '4.33';
+var VERSION = '4.34';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -1399,7 +1399,7 @@ function blattZu(bl) {
       setTimeout(function () {
         var vs = b.dataset.vonstart; delete b.dataset.vonstart; if (vs) document.body.classList.add('zumstart');
         b.classList.remove('offen'); b.classList.remove('auf'); i.style.transition = ''; i.style.transform = ''; i.style.boxShadow = ''; i.style.filter = ''; i.style.willChange = ''; b.style.transition = ''; b.style.background = ''; b.style.pointerEvents = '';
-        if (vs) { var st = $('start'); startZeichnen(true); st.classList.remove('aus', 'weg', 'klein', 'oben', 'auftritt'); document.body.classList.remove('zumstart'); document.body.classList.remove('versteckt'); } /* (4.33, Andi: schnelles Wischen zeigte die Stunden) */
+        if (vs) { var st = $('start'); if (st.classList.contains('aus')) startZeichnen(true); /* (4.34) nur neu zeichnen, wenn sie noch nicht zu sehen war – sonst sieht es aus wie Neuladen */ st.classList.remove('aus', 'weg', 'klein', 'oben', 'auftritt'); document.body.classList.remove('zumstart'); document.body.classList.remove('versteckt'); } /* (4.33, Andi: schnelles Wischen zeigte die Stunden) */
       }, 230); stKl = null;
       bl = inn = null; an = false; dx = 0;
     } else {
@@ -4195,7 +4195,7 @@ $('obenTipp').addEventListener('click', obenScroll);
 (function () { var winY = window.scrollY || 0, an = false;
   var vorne = function () { return !!document.querySelector('.blatt.offen:not(.zugeht)') || !$('start').classList.contains('aus'); };
   window.addEventListener('scroll', function () { var y = window.scrollY || 0;
-    if (!an && vorne() && winY > 0 && y < winY && y <= 1 && Date.now() - (window.__ohneUhrTipp || 0) > 1500) { an = true; var alt = winY; obenScroll(); setTimeout(function () { window.scrollTo(0, Math.max(1, alt)); winY = window.scrollY || 0; an = false; }, 500); return; }
+    if (!an && vorne() && winY > 0 && y < winY && y <= 1 && Date.now() - (window.__ohneUhrTipp || 0) > 1500 && Date.now() - (window.__fingerT || 0) > 2500) { /* (4.34) nicht beim Wischen: ein echter Tipp auf die Uhr meldet keine Berührung */ an = true; var alt = winY; obenScroll(); setTimeout(function () { window.scrollTo(0, Math.max(1, alt)); winY = window.scrollY || 0; an = false; }, 500); return; }
     if (!an) winY = y; }, { passive: true });
   ['touchstart', 'touchmove', 'touchend'].forEach(function (t) { document.addEventListener(t, function () { window.__fingerT = Date.now(); }, { passive: true, capture: true }); });
   setInterval(function () { if (Date.now() - (window.__fingerT || 0) < 2500) return; /* (4.33, Andi: Scrollen stoppte nach 0,5 s) nicht mitten im Wischen */ if (!an && vorne() && (window.scrollY || 0) < 1) { if (document.documentElement.scrollHeight <= window.innerHeight + 2) document.body.style.minHeight = 'calc(100vh + 4px)'; window.scrollTo(0, 1); winY = window.scrollY || 0; } }, 700);
