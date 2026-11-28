@@ -780,7 +780,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '4.50';
+var VERSION = '4.51';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -2746,7 +2746,9 @@ try { daten.tvStaffeln = JSON.parse(localStorage.getItem('cockpit_tvstaffeln') |
 try { daten.tvGeschaut = JSON.parse(localStorage.getItem('cockpit_tvgeschaut') || 'null'); } catch (x) {}
 function gsNeuZeile() {  // (4.50, Andi) neue Staffel/Fortsetzung jetzt da: 14 Tage lang oben in der Heute-Karte, antippen = Geschaut
   var S = []; try { S = gsSerien(); } catch (x) { return ''; } var g = new Date(Date.now() - 14 * 864e5), gi = iso2(g), T = [];
-  S.forEach(function (x) { if (x.fertig && x.neu && x.neu.da && x.neu.start >= gi) T.push(esc(x.serie) + ': Staffel ' + x.neu.nr + ' ist da'); if (x.fort && x.fort.da && x.fort.start >= gi) T.push('„' + esc(x.fort.titel) + '“ ist da'); });
+  var jt = (tvOhneApp(tvLaeuftJetzt()) || '').toLowerCase(), L = (daten.tvGeschaut && daten.tvGeschaut.liste) || []; /* (4.51, Andi) weg, sobald die neue Staffel/der neue Film angefangen wurde */
+  var schon = function (name, st) { name = String(name).toLowerCase(); var lf = function (t) { t = String(t || '').toLowerCase(); if (t.split(' · ')[0] !== name) return false; if (!st) return true; var n = tvFolgeNr(t.split(' · ').slice(1).join(' · ')); return !!(n && n.s >= st); }; return lf(jt) || L.some(function (e) { return lf(e.serie + (e.folge ? ' · ' + e.folge : '')); }); };
+  S.forEach(function (x) { if (x.fertig && x.neu && x.neu.da && x.neu.start >= gi && !schon(x.serie, x.neu.nr)) T.push(esc(x.serie) + ': Staffel ' + x.neu.nr + ' ist da'); if (x.fort && x.fort.da && x.fort.start >= gi && !schon(x.fort.titel)) T.push('„' + esc(x.fort.titel) + '“ ist da'); });
   return T.length ? '<div class="tvin gsneuz" data-ziel="geschaut"><span class="gsneup"></span><div><b>Neu zum Schauen</b><small>' + T.join(' · ') + '</small></div><i>›</i></div>' : ''; }
 function gsSerien() {  // (4.36, Andi) je Serie nur ein Eintrag; fertig = letzte geschaute Folge ist die letzte bekannte Folge
   var L = (daten.tvGeschaut && daten.tvGeschaut.liste) || [], A = tvFolgenAlle(), S = [], idx = {};
