@@ -131,7 +131,7 @@ body.zumstart .kopf .mitte,body.zumstart .summe,body.zumstart .suche,body.zumsta
 .sname{font-size:30px;font-weight:800;letter-spacing:-.6px;margin:2px 0 16px;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .sheute{position:relative;overflow:hidden;border-radius:24px;padding:16px 18px;margin-bottom:12px;background:linear-gradient(135deg,rgba(180,180,180,.22),rgba(108,108,108,.16));border:1px solid rgba(255,255,255,.16);box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .sheute small{color:rgba(255,255,255,.7);font-size:12px;letter-spacing:.3px;text-transform:uppercase}
-.sheute b{display:block;font-size:19px;margin:3px 0 2px}.tvin{position:relative;overflow:hidden;display:flex;align-items:center;gap:11px;margin:0 0 12px;padding:2px 0 12px;border-radius:0;background:none;border:0;border-bottom:1px solid rgba(255,255,255,.12);transition:transform .18s ease;-webkit-user-select:none;user-select:none}.tvin>div{flex:1;min-width:0}.sheute .tvin b{font-size:25px;line-height:1.12;font-weight:780;letter-spacing:-.2px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sheute .tvin small{display:block;text-transform:none;letter-spacing:0;font-size:14px;font-weight:600;color:var(--ok);opacity:.85;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tvin:active{transform:scale(.97)}.sheute:has(.tvin:active){transform:none!important}
+.sheute b{display:block;font-size:19px;margin:3px 0 2px}.tvin{position:relative;overflow:hidden;display:flex;align-items:center;gap:11px;margin:0 0 12px;padding:2px 0 12px;border-radius:0;background:none;border:0;border-bottom:1px solid rgba(255,255,255,.12);transition:transform .18s ease;-webkit-user-select:none;user-select:none}.tvin>div{flex:1;min-width:0}.sheute .tvin b{font-size:25px;line-height:1.12;font-weight:780;letter-spacing:-.2px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sheute .tvin small{display:block;text-transform:none;letter-spacing:0;font-size:14px;font-weight:600;color:var(--ok);opacity:.85;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sheute .zl{font-size:13px;color:rgba(255,255,255,.8)}
 .sgrid{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .kachel{position:relative;overflow:hidden;border-radius:22px;padding:15px;min-height:150px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;background:var(--karte);border:1px solid var(--rand);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 8px 24px rgba(0,0,0,.28);transition:transform .18s ease,box-shadow .18s ease}
@@ -780,7 +780,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '4.48';
+var VERSION = '4.49';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -1744,7 +1744,7 @@ function startZeichnen(still) {
   h += '</div><div class="kzurueck" id="kzurueck"></div><div class="ordtipp">Kachel ziehen zum Verschieben · ⤢ ändert die Größe · – blendet aus</div><button class="ordfertig" id="ordfertig">Fertig</button>';
   $('start').innerHTML = '<div class="ptr" id="ptr"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div>' + h + '<div class="sversion">Cockpit ' + VERSION + '</div>';
   var tvNb = $('start').querySelector('.tvin b'); if (tvNb) { var fs = 25; tvNb.style.fontSize = fs + 'px'; while (fs > 17 && tvNb.scrollWidth > tvNb.clientWidth + 1) { fs--; tvNb.style.fontSize = fs + 'px'; } } /* (4.46, Andi) Name so groß, wie er in eine Zeile passt */
-  [].forEach.call($('start').querySelectorAll('[data-ziel]'), function (el) { el.onclick = function (ev) { if (ev && ev.target && ev.target.closest && ev.target.closest('[data-ziel]') !== el) return; /* (4.44) innen liegendes Ziel (Name in der Heute-Karte) gewinnt */ if (window.ordnen && ordnen.tipp) ordnen.tipp = null; if (window.ordnen && (ordnen.an || ordnen.klickSperre)) return; welle(el, ev); setTimeout(function () { startZiel(el.dataset.ziel); }, 160); }; });
+  [].forEach.call($('start').querySelectorAll('[data-ziel]'), function (el) { el.onclick = function (ev) { if (ev && ev.target && ev.target.closest && ev.target.closest('[data-ziel]') !== el) return; /* (4.44) innen liegendes Ziel (Name in der Heute-Karte) gewinnt */ if (window.ordnen && ordnen.tipp) ordnen.tipp = null; if (window.ordnen && (ordnen.an || ordnen.klickSperre)) return; welle(el.classList.contains('tvin') && el.closest('.sheute') || el, ev); /* (4.49, Andi) Welle beim Namen auch über die ganze Heute-Karte */ setTimeout(function () { startZiel(el.dataset.ziel); }, 160); }; });
   $('ordfertig').onclick = function () { ordnenAus(); };
   kachelLuecke($('start').querySelector('.sgrid'));
   [].forEach.call($('start').querySelectorAll('.kgr'), function (b) { b.onclick = function (ev) { ev.stopPropagation(); kachelGroesseWechseln(b.closest('.kachel')); }; });
