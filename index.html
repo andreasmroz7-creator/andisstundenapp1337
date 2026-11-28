@@ -214,6 +214,7 @@ body.zumstart .kopf .mitte,body.zumstart .summe,body.zumstart .suche,body.zumsta
 .noleer{text-align:center;color:var(--grau);font-size:14px;margin:40px 0}
 .tvp{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0 22px}.tvpill{height:64px;border-radius:22px;border:1px solid rgba(255,255,255,.18);background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.22),rgba(255,255,255,.05) 60%,rgba(0,0,0,.15));box-shadow:inset 0 1px 1px rgba(255,255,255,.25),0 4px 14px rgba(0,0,0,.35);color:var(--txt);font:600 15px/1.2 inherit;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:8px}.tvpill:active{transform:scale(.95);box-shadow:inset 0 1px 1px rgba(255,255,255,.25),0 0 18px rgba(180,180,180,.45)}.tvpill svg,.tvk svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tvr{display:flex;justify-content:space-around;align-items:center;margin:4px 0 20px}.tvk.kugel{width:68px;height:68px}.tvk.gross{width:84px;height:84px}.tvk small{display:block;font-size:10px;margin-top:2px;color:var(--grau)}.tvk{flex-direction:column}
+.fkkuend{margin:14px 0 4px;padding:12px 14px;border-radius:16px;background:rgba(255,159,10,.12);border:1px solid rgba(255,159,10,.35)}.fkkuend div{font-size:14px;line-height:1.4}.fkkuend div+div{margin-top:8px}.fkkuend small{display:block;color:var(--grau);font-size:12px;margin-top:2px}.fkkt{display:block;margin-top:3px;font-size:12px;color:var(--grau);line-height:1.35}
 .tvab{font-size:13px;color:var(--grau);text-transform:uppercase;letter-spacing:.06em;margin:26px 0 10px}.tvchips{display:flex;flex-wrap:wrap;gap:8px}.tvpill.kl{height:44px;border-radius:16px;font-size:14px;padding:0 14px;flex:1 1 auto}.tvpill.an{border-color:rgba(255,255,255,.55);box-shadow:inset 0 1px 1px rgba(255,255,255,.3),0 0 14px rgba(200,200,200,.35)}
 .tvlauf{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);margin:12px 0 0}.tvlauf span{flex:1;font-size:14px;line-height:1.35}.tvsuche{display:flex;gap:8px}.tvsuche input{flex:1;min-width:0}.tvsuche select{width:auto}
 .tvhell{display:flex;align-items:center;gap:12px}.tvhell input{flex:1;accent-color:#ddd;height:30px}.tvhell b{width:46px;text-align:right;font-size:15px}.tvsch{font-size:13px;color:var(--ok);margin-top:8px;min-height:16px}
@@ -769,7 +770,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '4.03';
+var VERSION = '4.04';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -1693,7 +1694,8 @@ function startZeichnen(still) {
   var kk = {}, kdef = ['stunden', 'kosten', 'nachweis', 'jahr', 'urlaub', 'notizen', 'geburtstage', 'depot', 'watchlist', 'termine', 'lohn', 'uebrig', 'plan', 'tv'];
   var k = function (ziel, ic, farbe, titel, wert, unter, extra, breit) { kk[ziel] = function (delay) { return k0(ziel, ic, farbe, titel, wert, unter, extra, breit, delay); }; };
   k('stunden', IC.uhr, 'linear-gradient(135deg,#b4b4b4,#737373)', 'Stunden ' + MONATE[d.getMonth()], z(std.s), std.s ? '<div class="mgeld kz"><span>Brutto</span><i>=</i><span>' + euroH(std.s * lohn) + '</span><span class="nt">Netto</span><i class="nt">≈</i><span class="nt">' + euroH(netto(std.s * lohn)) + '</span></div>' : '', '', false, .12); // (2.55) ohne Tage, Beträge sauber untereinander
-  k('kosten', IC.geld, 'linear-gradient(135deg,#b0b0b0,#5a5a5a)', 'Laufende Kosten', f ? pxEuro(fk) : '–', f ? (naechste ? 'nächste: ' + esc(naechste.p.name.split(' (')[0]) + ' am ' + naechste.p.tag + '.' : '') : 'noch nicht geladen', '', false, .18);
+  var kf0 = fixKuendFaellig(f)[0];
+  k('kosten', IC.geld, 'linear-gradient(135deg,#b0b0b0,#5a5a5a)', 'Laufende Kosten', f ? pxEuro(fk) : '–', kf0 ? '<span style="color:#ff9f0a">Kündigen bis ' + fixKuendTag(kf0.p.kuendigung.bis) + ': ' + esc(kf0.p.name.split(' (')[0]) + '</span>' : f ? (naechste ? 'nächste: ' + esc(naechste.p.name.split(' (')[0]) + ' am ' + naechste.p.tag + '.' : '') : 'noch nicht geladen', '', false, .18);
   var _sj = stJahrStart(), _ss = stSumme(_sj); // (2.95) Steuererklärung: absetzbar im Steuerjahr
   var _se = stErstattung(_sj);
   k('nachweis', IC.koffer, 'linear-gradient(135deg,#a6a6a6,#909090)', 'Steuererklärung ' + _sj, _se ? pxEuro(Math.abs(_se.a.erst)) : _ss ? pxEuro(_ss.wk) : nt + ' Tage', _se ? (_se.a.erst >= 0 ? 'zurück (Schätzung)' : 'Nachzahlung (Schätzung)') : _ss ? 'absetzbar (Schätzung)' : '', '', false, .24);
@@ -2019,6 +2021,9 @@ function fixNaechste(p, ab) {
   if (p.naechste) return new Date(p.naechste + 'T00:00');
   return null;
 }
+// (4.04, Andi 28.11.) Kündigungsfristen je Vertrag (fixkosten.json → posten[].kuendigung {text, bis, erinnern})
+function fixKuendFaellig(f, tage) { var h = new Date(); h.setHours(0, 0, 0, 0); return ((f && f.posten) || []).filter(function (p) { var k = p.kuendigung; if (!k || !k.bis) return false; var d = new Date(k.bis + 'T00:00'); var t = Math.round((d - h) / 864e5); return t >= 0 && t <= (tage != null ? tage : (k.erinnern || 30)); }).map(function (p) { var d = new Date(p.kuendigung.bis + 'T00:00'); return { p: p, d: d, t: Math.round((d - h) / 864e5) }; }).sort(function (a, b) { return a.d - b.d; }); }
+function fixKuendTag(iso) { var d = new Date(iso + 'T00:00'); return d.getDate() + '.' + (d.getMonth() + 1) + '.' + d.getFullYear(); }
 function fixZeichnen() {
   var f = daten.fixkosten; if (!f) { $('fKoerper').innerHTML = '<p class="hinweis">Noch keine Daten. Einmal abgleichen (Schlüssel in den Einstellungen).</p>'; return; }
   var jetzt = new Date(), heute = new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate()), heuteI = iso2(heute);
@@ -2048,6 +2053,8 @@ function fixZeichnen() {
   h += '<div class="zahlen"><span>schon abgebucht</span><span>noch offen ' + euroH(monatOffen) + '</span></div>';
   if (nx) { var tg2 = Math.round((nx.d - heute) / 864e5); h += '<div class="fknaechst"><div class="tag"><b>' + nx.d.getDate() + '</b><small>' + mon[nx.d.getMonth()] + '</small></div><div class="tx"><b>' + esc(nx.x.p.name) + '</b><small>Nächste Abbuchung · ' + (tg2 === 0 ? 'heute' : tg2 === 1 ? 'morgen' : 'in ' + tg2 + ' Tagen') + '</small></div><div class="bt">' + euroH(+nx.x.p.betrag) + '</div></div>'; }
   h += '</div>';
+  var KF = fixKuendFaellig(f);
+  if (KF.length) h += '<div class="fkkuend">' + KF.map(function (k) { return '<div><b>Kündigen bis ' + fixKuendTag(k.p.kuendigung.bis) + '</b> (' + (k.t === 0 ? 'heute' : k.t === 1 ? 'morgen' : 'noch ' + k.t + ' Tage') + '): ' + esc(k.p.name) + '<small>' + esc(k.p.kuendigung.text || '') + '</small></div>'; }).join('') + '</div>';
   // Liste
   var zeile = function (x, i) {
     var p = x.p, d = fixNaechste(p, heute), info = rhTxt(p);
@@ -2056,6 +2063,7 @@ function fixZeichnen() {
     if (p.dynamik) info += ' · +' + String(p.dynamik).replace('.', ',') + ' %/Jahr';
     var marke = p.ende ? '<span class="fkmarke">bis ' + mon[+p.ende.slice(5, 7) - 1] + ' ' + p.ende.slice(0, 4) + '</span>' : '';
     var notiz = (p.notiz || '').replace(/,?\s*Jahresvertrag läuft bis [\d.]+/, '').trim();
+    if (p.kuendigung) info += '<span class="fkkt">Kündigung: ' + (p.kuendigung.bis ? 'spätestens ' + fixKuendTag(p.kuendigung.bis) + ' · ' : '') + esc(p.kuendigung.text || '') + '</span>';
     return '<div class="fkpos" style="animation-delay:' + (.08 + i * .04) + 's"><div class="ic">' + esc((p.name.match(/[A-Za-zÄÖÜäöü]/) || ['•'])[0].toUpperCase()) + '</div><div class="mi"><b>' + esc(p.name) + marke + '</b><small>' + info + '</small>' + (notiz ? '<em>' + esc(notiz) + '</em>' : '') +
       '</div><div class="re"><b>' + euroH(+p.betrag) + '</b><small>' + (p.rhythmus === 'monat' ? Math.round(x.m / ges * 100) + ' %' : '≈ ' + euroH(x.m) + '/Mon.') + '</small></div></div>';
   };
