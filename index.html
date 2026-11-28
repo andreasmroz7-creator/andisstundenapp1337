@@ -181,12 +181,12 @@ body.zumstart .kopf .mitte,body.zumstart .summe,body.zumstart .suche,body.zumsta
 .kausliste .kaus span{color:var(--grau);font-size:13px}
 
 /* (2.61) breite Depot-Kachel: Betrag rechts oben neben dem Symbol, Diagramm groß über die ganze Breite */
-.sgrid .kachel.breit[data-ziel=depot]{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-content:start}
+:root{--mond:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.5 8.5 0 1 0 11.1 11.1z'/%3E%3C/svg%3E")}.sgrid .kachel.breit[data-ziel=depot]{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-content:start}
 .sgrid .kachel.breit[data-ziel=depot]>div:not(.glanz):not(.ic),.sgrid .kachel.breit[data-ziel=depot] .u,.sgrid .kachel.breit[data-ziel=depot] .u>.dbox{display:contents!important}
 .sgrid .kachel.breit[data-ziel=depot] .pfeil{display:none}
 .sgrid .kachel.breit[data-ziel=depot] .ic{grid-column:1;grid-row:1 / 4;align-self:start}
-.sgrid .kachel.breit[data-ziel=depot] .t{grid-column:2;grid-row:1;justify-self:end;margin-top:0}
-.sgrid .kachel.breit[data-ziel=depot] .w{grid-column:2;grid-row:2;justify-self:end}
+.sgrid .kachel.breit[data-ziel=depot] .t{display:none} /* (4.65, Andi: Name „Depot“ weg) */
+.sgrid .kachel.breit[data-ziel=depot] .w{grid-column:2;grid-row:1 / 3;justify-self:end;align-self:center;font-size:36px;display:flex;align-items:center;gap:10px}.sgrid .kachel.breit[data-ziel=depot] .w .kmond{width:22px;height:22px;flex:none;background:#c9c9ce;-webkit-mask:var(--mond) center/contain no-repeat;mask:var(--mond) center/contain no-repeat}
 .sgrid .kachel.breit[data-ziel=depot] .u>.dbox>.dw{grid-column:2;grid-row:3;justify-self:end;font-size:13px;margin-top:3px}
 .sgrid .kachel.breit[data-ziel=depot] .u>.dbox>.dpkt{grid-column:2;grid-row:3;justify-self:end;position:static}
 .sgrid .kachel.breit[data-ziel=depot] .dlinie{grid-column:1 / -1;grid-row:4;height:120px;margin-top:14px}
@@ -781,7 +781,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '4.64';
+var VERSION = '4.65';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -1720,7 +1720,7 @@ function startZeichnen(still) {
   var gbl = gbSortiert(), g0 = gbl[0];
   k('geburtstage', IC.torte, 'linear-gradient(135deg,#9c9c9c,#5a5a5a)', 'Geburtstage', g0 ? (g0.tage === 0 ? 'Heute!' : g0.tage === 1 ? 'Morgen' : 'in ' + g0.tage + ' Tagen') : 'Keine', g0 ? esc(g0.x.name) + (g0.alter ? ' wird ' + g0.alter : '') + ' · ' + g0.txt + (gbl[1] ? '<br>danach ' + esc(gbl[1].x.name) + ' · ' + gbl[1].txt : '') : 'Tippen, um Geburtstage einzutragen', '', false);
   var dp = depotEff(), dzu = !depotSicht;
-  k('depot', IC.balken.replace('M4 20V10M10 20V4M16 20v-7M22 20H2', 'M3 17l5-5 4 3 8-8M15 7h5v5'), 'linear-gradient(135deg,#bdbdbd,#5e5e5e)', 'Depot', dp ? '<span class="dbox' + (dzu ? ' verdeckt' : '') + '"><span class="dpkt">••••••</span><span class="dw">' + pxEuro(dp.gesamt) + '</span></span>' : '–', dp ? '<span class="dbox' + (dzu ? ' verdeckt' : '') + '" style="display:block"><span class="dpkt">•••</span><span class="dw ' + (dp.heute_eur >= 0 ? 'dplus' : 'dminus') + '">' + (dp.heute_eur >= 0 ? '+' : '') + euroK(dp.heute_eur) + ' · ' + (dp.heute_pct >= 0 ? '+' : '') + String(dp.heute_pct).replace('.', ',') + ' % ' + depotWann(dp) + '</span>' + depotLinie(dp, dzu, false) + '</span>' : 'kommt vom Mac, sobald er an ist', '', false);
+  k('depot', IC.balken.replace('M4 20V10M10 20V4M16 20v-7M22 20H2', 'M3 17l5-5 4 3 8-8M15 7h5v5'), 'linear-gradient(135deg,#bdbdbd,#5e5e5e)', 'Depot', dp ? (boerseZu() ? '<span class="kmond" title="' + esc(boerseZu().lang) + '"></span>' : '') + '<span class="dbox' + (dzu ? ' verdeckt' : '') + '"><span class="dpkt">••••••</span><span class="dw">' + pxEuro(dp.gesamt) + '</span></span>' : '–', dp ? '<span class="dbox' + (dzu ? ' verdeckt' : '') + '" style="display:block"><span class="dpkt">•••</span><span class="dw ' + (dp.heute_eur >= 0 ? 'dplus' : 'dminus') + '">' + (dp.heute_eur >= 0 ? '+' : '') + euroK(dp.heute_eur) + ' · ' + (dp.heute_pct >= 0 ? '+' : '') + String(dp.heute_pct).replace('.', ',') + ' % ' + depotWann(dp) + '</span>' + depotLinie(dp, dzu, false) + '</span>' : 'kommt vom Mac, sobald er an ist', '', false);
   // (2.42) Watchlist- und Termine-Kachel
   var wlL = wlListe(), wlW = wlL.map(function (x) { return { x: x, v: wlWert(x) }; }).filter(function (a) { return a.v.pct != null; }).sort(function (a, b) { return b.v.pct - a.v.pct; });
   var pzK = function (v) { return (v >= 0 ? '+' : '') + (Math.round(v * 100) / 100).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' %'; };
