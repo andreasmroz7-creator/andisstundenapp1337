@@ -780,7 +780,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '4.53';
+var VERSION = '4.54';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -2753,7 +2753,7 @@ function gsNeuZeile() {  // (4.50, Andi) neue Staffel/Fortsetzung jetzt da: 14 T
 function gsDetail(x) {  // (4.52/4.53, Andi) Staffel 1 Folge 1 … oben; bei mehreren Staffeln erst Staffeln, antippen = Folgen; Länge aus TVmaze, wenn nicht gemessen
   var A = x.alle.slice().sort(function (a, b) { var na = tvFolgeNr(a.folge || ''), nb = tvFolgeNr(b.folge || ''); return (na ? (na.s || 1) * 1000 + na.e : 0) - (nb ? (nb.s || 1) * 1000 + nb.e : 0) || a.ende - b.ende; }), G = {}, R = [], h = '';
   var LG = ((((daten.tvStaffeln || {}).serien || {})[x.serie]) || {}).laengen || {};
-  var zeile = function (a, n, kurz) { var m = a.min != null ? a.min : (n ? LG[(n.s || 1) + '-' + n.e] : null); return '<div class="gsfz"><span>' + esc(kurz && n ? 'Folge ' + n.e : (a.folge || a.titel || 'Film')) + '</span><span>' + (a.nachgetragen ? 'nachgetragen' : esc(gsWann(a.ende))) + (m ? ' · ' + m + ' Min.' : '') + '</span></div>'; };
+  var zeile = function (a, n, kurz) { var m = a.min != null ? a.min : (n ? LG[(n.s || 1) + '-' + n.e] : null); return '<div class="gsfz"><span>' + esc(kurz && n ? 'Folge ' + n.e : (a.folge || a.titel || 'Film')) + '</span><span>' + (a.nachgetragen ? (m ? m + ' Min.' : '') : esc(gsWann(a.ende)) + (m ? ' · ' + m + ' Min.' : '')) + '</span></div>'; };
   A.forEach(function (a) { var n = tvFolgeNr(a.folge || ''), sn = n ? (n.s || 1) : 0; if (!G[sn]) { G[sn] = []; R.push(sn); } G[sn].push([a, n]); });
   var mehr = R.filter(function (k) { return k > 0; }).length > 1;
   if (!mehr) { A.forEach(function (a) { h += zeile(a, tvFolgeNr(a.folge || ''), false); }); return h; }
