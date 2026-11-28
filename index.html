@@ -780,7 +780,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '4.39';
+var VERSION = '4.40';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -1918,7 +1918,7 @@ function startZiel(z) {
     else if (z === 'depot') { depotZr = '1d'; depotZeichnen(); $('blattD').classList.add('offen'); depotLiveRechnen(); querPruefen(); }
     else if (z === 'geburtstage') { gbZeichnen(); $('blattG').classList.add('offen'); }
     else if (z === 'geschaut') { $('blattGs').classList.add('offen'); gsZeigen(); gsT = 0; gsHolen(); }
-    else if (z === 'tv') { tvAutoZeigen(tvAutoGemerkt()); $('blattTv').classList.add('offen'); tvLaufZeigen(tvLaeuftJetzt() || 'Schaue nach, was läuft …'); tvFolgenAuf(false); tvFolgenZeigen(); tvSenden('status'); if (tvSerie() && !tvFolgenDa()) setTimeout(function () { tvFolgenLeise = true; tvSenden('folgen'); }, 1500); } // (4.07, Andi) gemerkten Stand sofort zeigen, im Hintergrund nachsehen
+    else if (z === 'tv') { tvAutoZeigen(tvAutoGemerkt()); tvPlatzWeg(); $('blattTv').classList.add('offen'); tvLaufZeigen(tvLaeuftJetzt() || 'Schaue nach, was läuft …'); tvFolgenAuf(false); tvFolgenZeigen(); tvSenden('status'); if (tvSerie() && !tvFolgenDa()) setTimeout(function () { tvFolgenLeise = true; tvSenden('folgen'); }, 1500); } // (4.07, Andi) gemerkten Stand sofort zeigen, im Hintergrund nachsehen
     else if (z === 'watchlist') { wlZeichnen(); $('blattW').classList.add('offen'); wlLiveRechnen(true); }
     else if (z === 'termine') { tmZeichnen(); $('blattT').classList.add('offen'); }
     else if (z === 'lohn') { lohnJahr = null; lohnZeichnen(); $('blattL').classList.add('offen'); }
@@ -2699,11 +2699,12 @@ function tvFolgenZeigen() {
 }
 (function () { var k = $('tvMehrK'), m = $('tvMehr'), auf = false; try { auf = localStorage.getItem('cockpit_tvmehr') === '1'; } catch (x) {} var setz = function (v) { auf = v; k.classList.toggle('auf', v); m.classList.toggle('auf', v); try { localStorage.setItem('cockpit_tvmehr', v ? '1' : '0'); } catch (x) {} }; setz(auf); k.onclick = function () { setz(!auf); }; })(); // (4.08, Andi: aufräumen) seltene Knöpfe unter „Mehr“
 var tvFolgenLeise = false;
-function tvPlatzHalten(ko) {  // Leerraum unten nur so groß wie nötig; schrumpft beim Hochscrollen von selbst
-  var fix = function () { var pb = parseFloat(ko.style.paddingBottom) || 0; if (pb && (tvFolgenOffen || ko.scrollTop <= 0)) { ko.style.paddingBottom = ''; pb = 0; } if (!pb) { ko.removeEventListener('scroll', fix); return; } var inhalt = ko.scrollHeight - pb, noetig = Math.max(0, ko.scrollTop + ko.clientHeight - inhalt); ko.style.paddingBottom = noetig ? noetig + 'px' : ''; if (!noetig) ko.removeEventListener('scroll', fix); };
-  fix(); ko.addEventListener('scroll', fix, { passive: true });
+function tvPlatzHalten(ko) {  // (4.40, Andi: nach dem Zuklappen gesperrt) Leerraum unten fest lassen – kein Schrumpfen beim Scrollen mehr; weg beim Aufklappen/Öffnen
+  var pb = parseFloat(ko.style.paddingBottom) || 0; if (!pb) return; var inhalt = ko.scrollHeight - pb, noetig = Math.max(0, Math.ceil(ko.scrollTop + ko.clientHeight - inhalt)); ko.style.paddingBottom = noetig ? noetig + 'px' : '';
 }
-$('tvFolgenK').onclick = function () { if (tvFolgenDa() && !tvFolgenOffen) { tvFolgenAuf(true); tvFolgenZeigen(); return; } if (tvFolgenOffen) { var kb = $('tvFolgenK'), ko = document.querySelector('#blattTv .koerper'), y0 = kb.getBoundingClientRect().top; if (ko) ko.style.paddingBottom = ko.scrollHeight + 'px'; tvFolgenAuf(false); tvFolgenZeigen(); if (ko) { ko.scrollTop += kb.getBoundingClientRect().top - y0; tvPlatzHalten(ko); } return; } /* (4.18, Andi: „springt immer noch“) nichts wandert: unten bleibt Platz, bis man selbst hochscrollt */ /* (4.13, Andi) beim Zuklappen nicht nach oben springen: Knopf bleibt an seiner Stelle */ tvFolgenWill = true; tvSenden('folgen'); };
+function tvPlatzWeg() { var ko = document.querySelector('#blattTv .koerper'); if (ko) ko.style.paddingBottom = ''; }
+
+$('tvFolgenK').onclick = function () { if (tvFolgenDa() && !tvFolgenOffen) { tvPlatzWeg(); tvFolgenAuf(true); tvFolgenZeigen(); return; } if (tvFolgenOffen) { var kb = $('tvFolgenK'), ko = document.querySelector('#blattTv .koerper'), y0 = kb.getBoundingClientRect().top; if (ko) ko.style.paddingBottom = ko.scrollHeight + 'px'; tvFolgenAuf(false); tvFolgenZeigen(); if (ko) { ko.scrollTop += kb.getBoundingClientRect().top - y0; tvPlatzHalten(ko); } return; } /* (4.18, Andi: „springt immer noch“) nichts wandert: unten bleibt Platz, bis man selbst hochscrollt */ /* (4.13, Andi) beim Zuklappen nicht nach oben springen: Knopf bleibt an seiner Stelle */ tvFolgenWill = true; tvSenden('folgen'); };
 $('tvFolgen').onclick = function (ev) { if (ev.target.closest('[data-neu]')) { tvFolgenWill = true; tvSenden('folgen'); return; } var e = ev.target.closest('[data-folge]'); if (e) { tvSenden('waehle:' + e.dataset.folge); return; } var r = ev.target.closest('[data-auf]'); if (r) { var z = r.parentNode, war = z.classList.contains('auf'); [].forEach.call(document.querySelectorAll('#tvFolgen .tvfz.auf'), function (x) { x.classList.remove('auf'); }); if (!war) z.classList.add('auf'); } }; // (4.10, Andi) Folge antippen = Details, erst „Abspielen“ startet
 // (4.03, Andi 28.11.) Siri-Kurzbefehle vom iPhone, die der Mac nicht beantworten konnte (Mac aus / Dashboard zu), liegen als jarvis/s_siri<JJJJMMTTHHMMSS>.json bereit:
 // beim Öffnen der App hier eintragen (Stunden mit Datum des Siri-Befehls; „Ich fang an“ & Co. nur, wenn höchstens 15 Min. alt)
