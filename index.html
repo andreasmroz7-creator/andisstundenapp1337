@@ -780,7 +780,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '4.44';
+var VERSION = '4.45';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -2736,7 +2736,9 @@ function gsHolen(kopf) {  // (4.21) tv/geschaut.json (schreibt der Mac, wenn ein
 }
 function gsStaffelnHolen(kopf) {  // (4.43, Andi) tv/staffeln.json: der Mac schaut einmal am Tag je Serie nach neuen Staffeln
   return fetch(GH.replace('daten.json', 'tv/staffeln.json') + '?t=' + Date.now(), { headers: kopf || jvKopf(), cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-    if (!j) return; daten.tvStaffeln = JSON.parse(b64dec(j.content) || '{}'); try { localStorage.setItem('cockpit_tvstaffeln', JSON.stringify(daten.tvStaffeln)); } catch (x) {} if ($('blattGs').classList.contains('offen')) gsZeigen();
+    if (!j) return; var H = daten.tvStaffeln && daten.tvStaffeln.hinweis; daten.tvStaffeln = JSON.parse(b64dec(j.content) || '{}'); if (H) daten.tvStaffeln.hinweis = H; try { localStorage.setItem('cockpit_tvstaffeln', JSON.stringify(daten.tvStaffeln)); } catch (x) {} if ($('blattGs').classList.contains('offen')) gsZeigen();
+  }).then(function () { return fetch(GH.replace('daten.json', 'tv/staffeln_hinweis.json') + '?t=' + Date.now(), { headers: kopf || jvKopf(), cache: 'no-store' }); }).then(function (r) { return r && r.ok ? r.json() : null; }).then(function (j) { /* (4.45, Andi) ungefährer Monat („ab März“), wenn es noch kein genaues Datum gibt – füllt eine wöchentliche Websuche */
+    if (!j) return; daten.tvStaffeln = daten.tvStaffeln || {}; daten.tvStaffeln.hinweis = (JSON.parse(b64dec(j.content) || '{}').serien) || {}; try { localStorage.setItem('cockpit_tvstaffeln', JSON.stringify(daten.tvStaffeln)); } catch (x) {} if ($('blattGs').classList.contains('offen')) gsZeigen();
   }).catch(function () {});
 }
 try { daten.tvStaffeln = JSON.parse(localStorage.getItem('cockpit_tvstaffeln') || 'null'); } catch (x) {}
@@ -2748,7 +2750,8 @@ function gsSerien() {  // (4.36, Andi) je Serie nur ein Eintrag; fertig = letzte
     if (!max) St.forEach(function (z) { if (z.nr === sn && z.folgen) max = x.max = z.folgen; }); /* (4.43) Folgenzahl notfalls von TVmaze */
     x.fertig = !!(max && ln && ln.e >= max);
     var nx = St.filter(function (z) { return z.nr > sn; }).sort(function (a, b) { return a.nr - b.nr; })[0]; /* (4.43, Andi) neue Staffel: angekündigt / ab Datum / jetzt da */
-    if (nx) x.neu = { nr: nx.nr, start: nx.start, da: !!(nx.start && nx.start <= iso2(new Date())) }; });
+    var hw = ((daten.tvStaffeln || {}).hinweis || {})[x.serie]; if (!nx && hw && hw.nr > sn) nx = { nr: hw.nr };
+    if (nx) x.neu = { nr: nx.nr, start: nx.start, da: !!(nx.start && nx.start <= iso2(new Date())), ca: !nx.start && hw && hw.nr === nx.nr && /^\d{4}-\d{2}$/.test(hw.wann || '') ? ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'][+hw.wann.slice(5) - 1] + ' ' + hw.wann.slice(0, 4) : (!nx.start && hw && /^\d{4}$/.test(hw.wann || '') ? hw.wann : '') }; });
   return S;
 }
 function gsZeigen() {
@@ -2757,7 +2760,7 @@ function gsZeigen() {
   if (!S.length) { $('gsKoerper').innerHTML = h + '<p class="hinweis">' + (jt ? 'Fertig Geschautes steht dann hier: ' : 'Noch nichts. ') + 'Sobald du am Mac eine Folge oder einen Film mindestens 5 Minuten geschaut hast und die nächste anfängt (oder 10 Minuten nichts läuft), steht es hier.</p>'; return; }
   h += '<div class="wltr">Serien &amp; Filme</div>';
   S.forEach(function (x, si) { var e = x.letzte;
-    h += '<div class="gsser"><div class="suz gsz' + (x.fertig ? ' gsfertig' : '') + '" data-gs="' + si + '"><div><b>' + esc(x.serie) + '</b><small>' + (x.fertig ? (x.neu ? (x.neu.da ? 'Staffel ' + x.neu.nr + ' jetzt verfügbar' : 'Fertig geschaut · Staffel ' + x.neu.nr + (x.neu.start ? ' ab ' + x.neu.start.split('-').reverse().map(Number).join('.') : ' angekündigt')) : 'Fertig geschaut · ' + gsWann(e.ende)) : (e.folge ? 'Zuletzt ' + esc(e.folge) + ' · ' : '') + gsWann(e.ende)) + (x.max && !x.fertig ? ' · ' + x.folgen.length + ' von ' + x.max + ' Folgen' : '') + '</small></div>' + (x.fertig ? '<span class="gshaken' + (x.neu && x.neu.da ? ' grau' : '') + '"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>' : '') + '<i class="gspf">›</i></div>' +
+    h += '<div class="gsser"><div class="suz gsz' + (x.fertig ? ' gsfertig' : '') + '" data-gs="' + si + '"><div><b>' + esc(x.serie) + '</b><small>' + (x.fertig ? (x.neu ? (x.neu.da ? 'Staffel ' + x.neu.nr + ' jetzt verfügbar' : 'Fertig geschaut · Staffel ' + x.neu.nr + (x.neu.start ? ' ab ' + x.neu.start.split('-').reverse().map(Number).join('.') : ' angekündigt' + (x.neu.ca ? ', ab ' + x.neu.ca : ''))) : 'Fertig geschaut · ' + gsWann(e.ende)) : (e.folge ? 'Zuletzt ' + esc(e.folge) + ' · ' : '') + gsWann(e.ende)) + (x.max && !x.fertig ? ' · ' + x.folgen.length + ' von ' + x.max + ' Folgen' : '') + '</small></div>' + (x.fertig ? '<span class="gshaken' + (x.neu && x.neu.da ? ' grau' : '') + '"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>' : '') + '<i class="gspf">›</i></div>' +
       '<div class="gsdet">' + x.alle.slice().sort(function (a, b) { var na = tvFolgeNr(a.folge || ''), nb = tvFolgeNr(b.folge || ''); return (nb ? nb.e : 0) - (na ? na.e : 0) || b.ende - a.ende; }).map(function (a) { var d = new Date(a.ende * 1000); return '<div class="gsfz"><span>' + esc(a.folge || a.titel || 'Film') + '</span><span>' + (a.nachgetragen ? 'nachgetragen' : esc(gsWann(a.ende))) + ' · ' + a.min + ' Min.</span></div>'; }).join('') + '</div></div>'; });
   $('gsKoerper').innerHTML = h;
   [].forEach.call($('gsKoerper').querySelectorAll('[data-gs]'), function (r) { r.onclick = function () { r.parentNode.classList.toggle('auf'); }; }); /* (4.37, Andi) Serie antippen = alle geschauten Folgen */
