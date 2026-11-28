@@ -780,7 +780,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '4.34';
+var VERSION = '4.35';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -1331,7 +1331,7 @@ function blattZu(bl) {
   if (!bl || !bl.classList.contains('offen') || bl.classList.contains('zugeht')) return;
   var vs = bl.dataset.vonstart; delete bl.dataset.vonstart;
   if (vs) document.body.classList.add('zumstart');
-  bl.classList.add('zugeht'); bl.classList.remove('auf'); if (vs) startZeigen(true); /* (4.31, Andi: nach dem Schließen ging Scrollen erst nicht) Startseite sofort darunter, ausblendendes Fenster fängt nichts mehr ab */
+  bl.classList.add('zugeht'); bl.classList.remove('auf'); if (vs) { clearTimeout(window.__startAusT); startZeigen(true); } /* (4.31, Andi: nach dem Schließen ging Scrollen erst nicht) Startseite sofort darunter, ausblendendes Fenster fängt nichts mehr ab */
   setTimeout(function () { bl.classList.remove('offen'); bl.classList.remove('zugeht'); }, 300);
 }
 [].forEach.call(document.querySelectorAll('.schliessen'), function (b) { b.onclick = function () { blattZu($(b.dataset.zu)); }; });
@@ -1376,7 +1376,7 @@ function blattZu(bl) {
   }, { passive: true });
   document.addEventListener('touchmove', function (e) {
     if (!aus) return; var t = e.touches[0]; dx = t.clientX - sx; var dy = t.clientY - sy;
-    if (!an) { if (dx > 10 && dx > Math.abs(dy) * 1.3) { an = true; if (haupt) { var s0 = $('start'); stKl = s0.className; startZeichnen(true); s0.classList.remove('aus', 'weg', 'klein', 'oben'); s0.style.zIndex = '3'; vorhang = document.createElement('div'); vorhang.style.cssText = 'position:fixed;top:0;bottom:0;left:0;width:100%;z-index:4;background:#000;box-shadow:-10px 0 30px rgba(0,0,0,.55);pointer-events:none'; document.body.appendChild(vorhang); } if (bl && bl.dataset.vonstart) { stKl = $('start').className; $('start').classList.remove('aus', 'weg', 'klein', 'oben', 'auftritt'); $('start').style.opacity = ''; $('start').style.transition = ''; } } else if (Math.abs(dy) > 12 || dx < -6) { aus = false; return; } else return; }
+    if (!an) { if (dx > 10 && dx > Math.abs(dy) * 1.3) { an = true; if (haupt) { var s0 = $('start'); stKl = s0.className; startZeichnen(true); s0.classList.remove('aus', 'weg', 'klein', 'oben'); s0.style.zIndex = '3'; vorhang = document.createElement('div'); vorhang.style.cssText = 'position:fixed;top:0;bottom:0;left:0;width:100%;z-index:4;background:#000;box-shadow:-10px 0 30px rgba(0,0,0,.55);pointer-events:none'; document.body.appendChild(vorhang); } if (bl && bl.dataset.vonstart) { clearTimeout(window.__startAusT); /* (4.35) schnell wieder raus: Startseite nicht mehr nachträglich ausschalten */ stKl = $('start').className; $('start').classList.remove('aus', 'weg', 'klein', 'oben', 'auftritt'); $('start').style.opacity = ''; $('start').style.transition = ''; } } else if (Math.abs(dy) > 12 || dx < -6) { aus = false; return; } else return; }
     e.preventDefault(); dx = Math.max(0, dx);
     var jetzt = Date.now(); if (lt && jetzt > lt) { var v1 = Math.abs(dx - lx) / (jetzt - lt); vb = vb * .6 + Math.min(2.5, v1 * 1.6) * .4; } lx = dx; lt = jetzt; unschaerfe(wischEls(), vb);
     if (haupt) hauptSetze(dx);
@@ -1906,12 +1906,12 @@ function startZeigen(sofort) {
 function startZiel(z) {
   if (z === 'stunden') { document.body.classList.remove('versteckt'); var d = new Date(); ansicht.j = d.getFullYear(); ansicht.m = d.getMonth(); zeichne(); window.__ohneUhrTipp = Date.now(); window.scrollTo(0, 0); startWeg(); } /* (4.13, Andi: Stunden sprang nach dem Öffnen nach unten) kein „Tipp auf die Uhr“ erkennen */
   else if (z === 'heute') { // (2.71) „Heute“ öffnet die nächsten Läden mit Marktnummer; Stunden eintragen über den Knopf darin
-    var s0 = $('start'); s0.classList.add('oben'); void s0.offsetWidth; s0.classList.add('weg'); setTimeout(function () { s0.classList.add('aus'); s0.classList.remove('oben'); }, 420);
+    var s0 = $('start'); s0.classList.add('oben'); void s0.offsetWidth; s0.classList.add('weg'); clearTimeout(window.__startAusT); window.__startAusT = setTimeout(function () { s0.classList.add('aus'); s0.classList.remove('oben'); }, 420);
     $('blattHt').dataset.vonstart = '1'; document.body.classList.add('versteckt'); htZeichnen(); $('blattHt').classList.add('offen');
   }
   else {
     var id = { geschaut: 'blattGs', tv: 'blattTv', kosten: 'blattF', nachweis: 'blattN', jahr: 'blattJ', notizen: 'blattNo', urlaub: 'blattU', geburtstage: 'blattG', jarvis: 'blattJv', depot: 'blattD', watchlist: 'blattW', termine: 'blattT', lohn: 'blattL', uebrig: 'blattUb', plan: 'blattLb', suche: 'blattSu' }[z]; if (!id) return;
-    var s = $('start'); s.classList.add('oben'); void s.offsetWidth; s.classList.add('weg'); setTimeout(function () { s.classList.add('aus'); s.classList.remove('oben'); }, 420);
+    var s = $('start'); s.classList.add('oben'); void s.offsetWidth; s.classList.add('weg'); clearTimeout(window.__startAusT); window.__startAusT = setTimeout(function () { s.classList.add('aus'); s.classList.remove('oben'); }, 420);
     $(id).dataset.vonstart = '1'; document.body.classList.add('versteckt');
     if (z === 'kosten') { fixZeichnen(); $('blattF').classList.add('offen'); }
     else if (z === 'jarvis') { jvOeffnen(); }
