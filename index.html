@@ -477,7 +477,7 @@ body.vonstart .summe{animation-delay:.05s}body.vonstart .suche{animation-delay:.
 .blatt.offen .titel,.blatt.offen .koerper{animation:auftauchen .5s cubic-bezier(.2,.8,.2,1) both}
 .blatt.offen .koerper{animation-delay:.07s}
 .blatt.zugeht .innen{animation:blattraus .3s cubic-bezier(.4,0,.2,1) forwards}
-.blatt.zugeht{background:transparent;transition:background .3s}
+.blatt.zugeht{background:transparent;transition:background .3s;pointer-events:none}
 @keyframes blattraus{to{transform:scale(.92) translateY(10px);opacity:0}}
 
 @keyframes blattrein{from{transform:translateY(14px) scale(.98);opacity:0}to{transform:none;opacity:1}}
@@ -780,7 +780,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '4.30';
+var VERSION = '4.31';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -1331,8 +1331,8 @@ function blattZu(bl) {
   if (!bl || !bl.classList.contains('offen') || bl.classList.contains('zugeht')) return;
   var vs = bl.dataset.vonstart; delete bl.dataset.vonstart;
   if (vs) document.body.classList.add('zumstart');
-  bl.classList.add('zugeht'); bl.classList.remove('auf');
-  setTimeout(function () { bl.classList.remove('offen'); bl.classList.remove('zugeht'); if (vs) startZeigen(true); }, 300);
+  bl.classList.add('zugeht'); bl.classList.remove('auf'); if (vs) startZeigen(true); /* (4.31, Andi: nach dem Schließen ging Scrollen erst nicht) Startseite sofort darunter, ausblendendes Fenster fängt nichts mehr ab */
+  setTimeout(function () { bl.classList.remove('offen'); bl.classList.remove('zugeht'); }, 300);
 }
 [].forEach.call(document.querySelectorAll('.schliessen'), function (b) { b.onclick = function () { blattZu($(b.dataset.zu)); }; });
 [].forEach.call(document.querySelectorAll('.blatt'), function (bl) { bl.addEventListener('click', function (ev) { if (ev.target === bl) blattZu(bl); }); });
