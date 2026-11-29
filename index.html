@@ -783,7 +783,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '4.70';
+var VERSION = '4.71';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -1922,7 +1922,7 @@ function startZiel(z) {
     else if (z === 'depot') { depotZr = '1d'; depotZeichnen(); $('blattD').classList.add('offen'); depotLiveRechnen(); querPruefen(); }
     else if (z === 'geburtstage') { gbZeichnen(); $('blattG').classList.add('offen'); }
     else if (z === 'geschaut') { $('blattGs').classList.add('offen'); gsZeigen(); gsT = 0; gsHolen(); }
-    else if (z === 'tv') { tvAutoZeigen(tvAutoGemerkt()); tvPlatzWeg(true); /* (4.41) immer oben öffnen */ $('blattTv').classList.add('offen'); tvLaufZeigen(tvLaeuftJetzt() || 'Schaue nach, was läuft …'); tvFolgenAuf(false); tvFolgenZeigen(); tvSenden('status'); tvZeitZeigen(); setTimeout(function () { tvSenden('pos'); }, 400); setTimeout(function () { tvSenden('kb'); }, 900); setTimeout(function () { tvSenden('wach'); }, 1400); if (tvSerie() && !tvFolgenDa()) setTimeout(function () { tvFolgenLeise = true; tvSenden('folgen'); }, 1500); } // (4.07, Andi) gemerkten Stand sofort zeigen, im Hintergrund nachsehen
+    else if (z === 'tv') { tvAutoZeigen(tvAutoGemerkt()); tvPlatzWeg(true); /* (4.41) immer oben öffnen */ $('blattTv').classList.add('offen'); tvLaufZeigen(tvLaeuftJetzt() || 'Schaue nach, was läuft …'); tvFolgenAuf(false); tvFolgenZeigen(); tvSenden('status'); tvZeitZeigen(); setTimeout(function () { tvSenden('pos!'); }, 400); setTimeout(function () { tvSenden('status'); }, 4000); /* (4.71) beim Öffnen einmal Maus anstupsen: Netflix zeigt dann Zeit und Staffel/Folge */ setTimeout(function () { tvSenden('kb'); }, 900); setTimeout(function () { tvSenden('wach'); }, 1400); if (tvSerie() && !tvFolgenDa()) setTimeout(function () { tvFolgenLeise = true; tvSenden('folgen'); }, 1500); } // (4.07, Andi) gemerkten Stand sofort zeigen, im Hintergrund nachsehen
     else if (z === 'watchlist') { wlZeichnen(); $('blattW').classList.add('offen'); wlLiveRechnen(true); }
     else if (z === 'termine') { tmZeichnen(); $('blattT').classList.add('offen'); }
     else if (z === 'lohn') { lohnJahr = null; lohnZeichnen(); $('blattL').classList.add('offen'); }
@@ -2630,7 +2630,7 @@ function tvSenden(akt) {
   if (!daten.einst.token) { tvSt('Kein GitHub-Schlüssel in den Einstellungen', 'feh'); return; }
   var nr = ++tvLaeuft, id = Date.now() + '-' + Math.random().toString(36).slice(2, 6), kopf = jvKopf(), start = Date.now(), fsha = null;
   var weg = function (pfad, sha) { if (sha) fetch(GHJ + pfad, { method: 'DELETE', headers: kopf, body: JSON.stringify({ message: 'Fernbedienung aufräumen', sha: sha }) }).catch(function () {}); };
-  if (akt === 'status' || akt === 'pos' || akt === 'kb' || akt === 'wach' || (akt === 'folgen' && tvFolgenLeise)) { tvLaeuft--; tvFolgenLeise = false; } else tvSt(akt === 'folgen' ? 'Suche Folgen …' : akt === 'kino' ? 'Verbinde Soundbar …' : /^suche:/.test(akt) ? 'Suche …' : 'Sende an den Mac …');
+  if (akt === 'status' || akt === 'pos' || akt === 'pos!' || akt === 'kb' || akt === 'wach' || (akt === 'folgen' && tvFolgenLeise)) { tvLaeuft--; tvFolgenLeise = false; } else tvSt(akt === 'folgen' ? 'Suche Folgen …' : akt === 'kino' ? 'Verbinde Soundbar …' : /^suche:/.test(akt) ? 'Suche …' : 'Sende an den Mac …');
   try { navigator.vibrate && navigator.vibrate(12); } catch (x) {}
   var put = function (n) { return fetch(GHJ + 'f_' + id + '.json', { method: 'PUT', headers: kopf, body: JSON.stringify({ message: 'Fernbedienung', content: b64enc(JSON.stringify({ id: id, text: '__tv:' + akt, zeit: new Date().toISOString(), quelle: 'fernbedienung' })) }) }).then(function (r) { if ((r.status === 409 || r.status === 422 || r.status >= 500) && n < 4) return new Promise(function (ok) { setTimeout(ok, 400 + n * 500); }).then(function () { return put(n + 1); }); return r; }); }; /* (4.43, Andi: „Senden ging nicht (409)“) GitHub meldet 409, wenn gleichzeitig ein anderer Eintrag geschrieben wird – dann kurz warten und nochmal */
   put(0).then(function (r) { if (!r.ok) throw new Error('Senden ging nicht (' + r.status + ')'); return r.json(); }).then(function (j) {
@@ -2670,7 +2670,7 @@ function tvPosSetzen(P, akt) {
   tvPos = { t: P.t, d: P.d, laeuft: laeuft, an: Date.now() }; if (schaetz != null && Math.abs(schaetz - P.t) < 1.5 && laeuft) tvPos.t = schaetz; tvZeitZeigen(); }
 function tvPosNach(a) {  // nach Knöpfen sofort schätzen, dann beim Mac nachfragen
   if (tvPos && tvPos.t != null) { var t = tvPosJetzt(); if (a === 'zurueck') t -= 10; else if (a === 'vor') t += 10; tvPos.t = Math.max(0, Math.min(t, tvPos.d)); tvPos.an = Date.now(); if (a === 'pause') tvPos.laeuft = !tvPos.laeuft; tvZeitZeigen(); }
-  if (/^(zurueck|vor|pause|weiter|intro|weiterschauen)$/.test(a) || /^waehle/.test(a)) { clearTimeout(tvPosZ); tvPosZ = setTimeout(function () { tvSenden('pos'); }, a === 'weiter' || /^waehle/.test(a) ? 6000 : 1800); } }
+  if (/^(zurueck|vor|pause|weiter|intro|weiterschauen)$/.test(a) || /^waehle/.test(a)) { clearTimeout(tvPosZ); tvPosZ = setTimeout(function () { var neu = a === 'weiter' || /^waehle/.test(a); tvSenden(neu ? 'pos!' : 'pos'); if (neu) setTimeout(function () { tvSenden('status'); }, 3500); }, a === 'weiter' || /^waehle/.test(a) ? 6000 : 1800); } }
 $('tvZR').oninput = function () { tvZiehen = true; if (!tvPos) return; var t = this.value / 1000 * tvPos.d; $('tvZa').textContent = tvFmt(t); $('tvZb').textContent = '−' + tvFmt(tvPos.d - t); };
 $('tvZR').onchange = function () { if (!tvPos) { tvZiehen = false; return; } var t = Math.round(this.value / 1000 * tvPos.d); tvPos.t = t; tvPos.an = Date.now(); tvZiehen = false; tvZeitZeigen(); tvSenden('springe:' + t); clearTimeout(tvPosZ); tvPosZ = setTimeout(function () { tvSenden('pos'); }, 2500); };
 setInterval(function () { if (!document.hidden && $('blattTv') && $('blattTv').classList.contains('offen')) tvZeitZeigen(); }, 1000);
