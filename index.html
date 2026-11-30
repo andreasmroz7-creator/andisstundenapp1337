@@ -438,6 +438,7 @@ body.zumstart .kopf .mitte,body.zumstart .summe,body.zumstart .suche,body.zumsta
 .lknopf{display:block;width:100%;margin-top:18px;border:1px solid var(--rand);background:var(--karte);color:#fff;border-radius:16px;padding:14px;font:inherit;font-weight:700;text-align:center;text-decoration:none}
 .lnav{display:flex;gap:10px;margin-top:10px}.lnav button{flex:1;border:1px solid var(--rand);background:none;color:#fff;border-radius:14px;padding:11px;font:inherit}.lnav button:disabled{opacity:.3}
 .vzb{display:inline-flex;align-items:center;gap:2px}.vzb>i{font-style:normal;line-height:1}
+.ulz{display:flex;align-items:center;gap:14px;padding:12px;margin:0 0 10px;border-radius:16px;background:#232323;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s}.ulz:active{transform:scale(.98)}.lbild .ulz img{width:58px;height:78px;object-fit:cover;object-position:top;border-radius:6px;background:#fff;margin:0;flex:0 0 auto}.ulz .ulp{width:58px;height:78px;border-radius:6px;background:#2f2f2f;flex:0 0 auto}.ulz div{flex:1;min-width:0}.ulz b{display:block;font-size:17px}.ulz small{display:block;color:#9a9a9f;font-size:13px;margin-top:3px}.ulz svg{width:24px;height:24px;stroke:#d0d0d4;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}.ulz.laedt svg{opacity:.35}
 .lbild{overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}.lbild img{display:block;width:100%;height:auto;border-radius:10px;background:#fff;margin:0 auto}.lbild .hinweis{text-align:center}
 .pkauf{margin-top:24px}.pkauf .dpt{font-size:13px;color:var(--grau);font-weight:600;margin-bottom:4px}
 .pkauf .z{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--rand);font-size:14px}.pkauf .z small{display:block;color:var(--grau);font-size:12px;margin-top:2px}.pkauf .z .r{text-align:right;position:relative}
@@ -783,7 +784,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '4.71';
+var VERSION = '4.72';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -1675,6 +1676,7 @@ var IC = {
   lohn: '<svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M14.5 12.2a3 3 0 1 0 0 3.6M8.5 13.2h4M8.5 14.8h4"/></svg>',
   uhr: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
   geld: '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M16 14.5h2"/></svg>',
+  ordner: '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M8 13h8M8 16.5h5"/></svg>',
   koffer: '<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></svg>',
   balken: '<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
   sonne: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
@@ -1706,7 +1708,7 @@ function startZeichnen(still) {
   var k0 = function (ziel, ic, farbe, titel, wert, unter, extra, breit, delay) {
     return '<div class="kachel rein' + (breit ? ' breit' : '') + '" data-ziel="' + ziel + '" style="animation-delay:' + delay + 's"><div class="glanz" style="background:' + farbe + '"></div><span class="pfeil">›</span><div class="ic" style="background:' + farbe + '">' + ic + '</div>' + (ziel === 'depot' ? '<button class="kugel kauge" aria-label="Beträge zeigen oder verdecken">' + (depotSicht ? AUGE_AUF : AUGE_ZU) + '</button>' : '') + '<div><div class="t">' + titel + '</div><div class="w">' + wert + '</div><div class="u">' + unter + '</div>' + (extra || '') + '</div></div>';
   };
-  var kk = {}, kdef = ['stunden', 'kosten', 'nachweis', 'jahr', 'urlaub', 'notizen', 'geburtstage', 'depot', 'watchlist', 'termine', 'lohn', 'uebrig', 'plan', 'tv', 'geschaut'];
+  var kk = {}, kdef = ['stunden', 'kosten', 'nachweis', 'jahr', 'urlaub', 'notizen', 'geburtstage', 'depot', 'watchlist', 'termine', 'lohn', 'uebrig', 'plan', 'tv', 'geschaut', 'unterlagen'];
   var k = function (ziel, ic, farbe, titel, wert, unter, extra, breit) { kk[ziel] = function (delay) { return k0(ziel, ic, farbe, titel, wert, unter, extra, breit, delay); }; };
   k('stunden', IC.uhr, 'linear-gradient(135deg,#b4b4b4,#737373)', 'Stunden ' + MONATE[d.getMonth()], z(std.s), std.s ? '<div class="mgeld kz"><span>Brutto</span><i>=</i><span>' + euroH(std.s * lohn) + '</span><span class="nt">Netto</span><i class="nt">≈</i><span class="nt">' + euroH(netto(std.s * lohn)) + '</span></div>' : '', '', false, .12); // (2.55) ohne Tage, Beträge sauber untereinander
   var kf0 = fixKuendFaellig(f)[0];
@@ -1739,6 +1741,8 @@ function startZeichnen(still) {
   k('termine', IC.kalender, 'linear-gradient(135deg,#9e9e9e,#585858)', 'Termine', tm0 ? tmTagKurz(tm0) : '–', tm0 ? esc(tm0.ti) + (tm0.g ? '' : ' · ' + tmUhr(tm0)) + (tmL[1] ? '<br>danach ' + tmTagKurz(tmL[1]) + ': ' + esc(tmL[1].ti) : '') : 'Tippen, um einen Arbeitstermin einzutragen', '', false);
   var PW = planWoche(); // (2.81) Einsatzplan der Woche (ab Samstag die nächste)
   k('plan', IC.kalender, 'linear-gradient(135deg,#a4a4a4,#5a5a5a)', 'Einsatzplan', 'KW ' + PW.kw, PW.text, '', false);
+  var ulL = ulListe(); // (4.72, Andi 30.11.) Arbeitsunterlagen: Formulare zum schnellen Teilen
+  k('unterlagen', IC.ordner, 'linear-gradient(135deg,#a8a8a8,#5a5a5a)', 'Arbeitsunterlagen', ulL.length ? ulL.length + ' Formulare' : 'Formulare', ulL.length ? ulL.map(function (u) { return esc(u.titel); }).join(' · ') : 'Inventurbericht · Inventurprotokoll', '', false);
   var tvL = tvOhneApp(tvLaeuftJetzt()); // (4.06, Andi 28.11.) auf der Kachel sehen, was gerade läuft
   k('tv', IC.tv, 'linear-gradient(135deg,#a2a2a2,#585858)', 'Fernbedienung', tvL ? '<span class="tvkl" style="animation-delay:-' + (Date.now() % 3200) + 'ms">' + esc(tvL.split(' · ')[0]) + '</span>' : 'TV ›', tvL ? (tvL.split(' · ').slice(1).join(' · ') ? '<span class="tvkl2">' + esc(tvL.split(' · ').slice(1).join(' · ')) + '</span>' : '') : 'Intro überspringen, nächste Folge, Folgen wählen', '', false); /* (4.14, Andi) Titel neben dem Symbol, statt „Läuft“ der Name grün pulsierend */ // (3.97, Andi 28.11.) Serien am Mac/Fernseher steuern
   var gsS = gsSerien()[0], gs = gsS && gsS.letzte; // (4.36) zuletzt geschaute Serie, fertig mit Haken
@@ -1914,7 +1918,7 @@ function startZiel(z) {
     $('blattHt').dataset.vonstart = '1'; document.body.classList.add('versteckt'); htZeichnen(); $('blattHt').classList.add('offen');
   }
   else {
-    var id = { geschaut: 'blattGs', tv: 'blattTv', kosten: 'blattF', nachweis: 'blattN', jahr: 'blattJ', notizen: 'blattNo', urlaub: 'blattU', geburtstage: 'blattG', jarvis: 'blattJv', depot: 'blattD', watchlist: 'blattW', termine: 'blattT', lohn: 'blattL', uebrig: 'blattUb', plan: 'blattLb', suche: 'blattSu' }[z]; if (!id) return;
+    var id = { geschaut: 'blattGs', tv: 'blattTv', kosten: 'blattF', nachweis: 'blattN', jahr: 'blattJ', notizen: 'blattNo', urlaub: 'blattU', geburtstage: 'blattG', jarvis: 'blattJv', depot: 'blattD', watchlist: 'blattW', termine: 'blattT', lohn: 'blattL', uebrig: 'blattUb', plan: 'blattLb', unterlagen: 'blattLb', suche: 'blattSu' }[z]; if (!id) return;
     var s = $('start'); s.classList.add('oben'); void s.offsetWidth; s.classList.add('weg'); clearTimeout(window.__startAusT); window.__startAusT = setTimeout(function () { s.classList.add('aus'); s.classList.remove('oben'); }, 420);
     $(id).dataset.vonstart = '1'; document.body.classList.add('versteckt');
     if (z === 'kosten') { fixZeichnen(); $('blattF').classList.add('offen'); }
@@ -1931,6 +1935,7 @@ function startZiel(z) {
     else if (z === 'notizen') { notizenZeichnen(); $('blattNo').classList.add('offen'); }
     else if (z === 'nachweis') $('nwknopf').onclick();
     else if (z === 'plan') planZeigen();
+    else if (z === 'unterlagen') ulZeigen();
     else if (z === 'suche') { kryptoSym(); $('suFeld').value = ''; suZeichnen(); $('blattSu').classList.add('offen'); try { $('suFeld').focus(); } catch (x) {} }
     else { jahrZeichnen(); $('blattJ').classList.add('offen'); }
   }
@@ -4387,6 +4392,43 @@ function zoomBild(box, im) {
   });
   box.addEventListener('gesturestart', function (e) { e.preventDefault(); });
   return { zurueck: function () { weich(1, 0, 0); } };
+}
+// ---------- (4.72, Andi 30.11.) Arbeitsunterlagen: Formulare aus dem Daten-Repo (unterlagen/), antippen = teilen ----------
+var ulDaten = null, ulBlobs = {}, ulBilder = {};
+try { ulDaten = JSON.parse(localStorage.getItem('cockpit_unterlagen') || 'null'); } catch (x) {}
+function ulListe() { return (ulDaten && ulDaten.unterlagen) || []; }
+setTimeout(function () { if (!daten || !daten.einst || !daten.einst.token) return; ulGh('unterlagen/index.json', 'json').then(function (j) { var neu = JSON.stringify(j) !== JSON.stringify(ulDaten); ulDaten = j; try { localStorage.setItem('cockpit_unterlagen', JSON.stringify(j)); } catch (x) {} var kw_ = document.querySelector('.kachel[data-ziel="unterlagen"] .w'); if (neu && kw_) { var L_ = ulListe(); kw_.textContent = L_.length + ' Formulare'; var ku_ = kw_.parentNode.querySelector('.u'); if (ku_) ku_.textContent = L_.map(function (u) { return u.titel; }).join(' · '); } }).catch(function () {}); }, 4000);
+function ulGh(pfad, art) {
+  return fetch(GH.replace('daten.json', pfad.split('/').map(encodeURIComponent).join('/')), { headers: { Authorization: 'Bearer ' + daten.einst.token, Accept: 'application/vnd.github.raw' }, cache: 'no-store' })
+    .then(function (r) { if (!r.ok) throw 0; return art === 'json' ? r.json() : r.blob(); });
+}
+function ulCache(pfad, holen) { // offline: einmal geladene Formulare bleiben im Handy (Cache Storage)
+  var key = 'https://cockpit.lokal/' + pfad;
+  if (!window.caches) return holen();
+  return caches.open('cockpit-unterlagen').then(function (c) { return c.match(key).then(function (m) {
+    if (m) { holen().then(function (b) { c.put(key, new Response(b)); }).catch(function () {}); return m.blob(); }
+    return holen().then(function (b) { c.put(key, new Response(b)); return b; }); }); }).catch(function () { return holen(); });
+}
+function ulVorladen(u) {
+  if (!ulBlobs[u.id]) ulCache(u.datei, function () { return ulGh(u.datei); }).then(function (b) { ulBlobs[u.id] = new Blob([b], { type: 'application/pdf' }); var z = document.querySelector('.ulz[data-id="' + u.id + '"]'); if (z) z.classList.remove('laedt'); }).catch(function () {});
+  if (u.bild && !ulBilder[u.id]) ulCache(u.bild, function () { return ulGh(u.bild); }).then(function (b) { ulBilder[u.id] = URL.createObjectURL(b); var z = document.querySelector('.ulz[data-id="' + u.id + '"] .ulp'); if (z) z.outerHTML = '<img alt="" src="' + ulBilder[u.id] + '">'; }).catch(function () {});
+}
+function ulZeichnen() {
+  var K = $('lbKoerper'), L = ulListe();
+  if (!L.length) { K.innerHTML = '<p class="hinweis" style="margin-top:40px">' + (daten.einst.token ? 'Unterlagen werden geladen …' : 'Nicht verbunden – in den Einstellungen den GitHub-Schlüssel eintragen.') + '</p>'; return; }
+  K.innerHTML = '<p class="hinweis" style="text-align:left;margin:4px 2px 14px">Antippen zum Teilen – z. B. per WhatsApp, Mail oder Drucken.</p>' + L.map(function (u) {
+    return '<div class="ulz' + (ulBlobs[u.id] ? '' : ' laedt') + '" data-id="' + esc(u.id) + '">' + (ulBilder[u.id] ? '<img alt="" src="' + ulBilder[u.id] + '">' : '<span class="ulp"></span>') + '<div><b>' + esc(u.titel) + '</b><small>' + esc(u.unter || '') + ' · PDF</small></div><svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></div>'; }).join('');
+  [].forEach.call(K.querySelectorAll('.ulz'), function (el) { el.onclick = function () {
+    var u = L.filter(function (x) { return x.id === el.dataset.id; })[0]; if (!u) return;
+    if (ulBlobs[u.id]) teile(u.name || (u.titel + '.pdf'), ulBlobs[u.id], u.titel); // direkt im Tipp teilen (iOS braucht den Tipp)
+    else { toast('Wird noch geladen – gleich nochmal tippen'); ulVorladen(u); } }; });
+  L.forEach(ulVorladen);
+}
+function ulZeigen() {
+  $('lbTitel').textContent = 'Arbeitsunterlagen'; var K = $('lbKoerper'); $('blattLb').classList.add('offen');
+  K.ontouchstart = K.ontouchmove = K.ontouchend = null; K.scrollTop = 0; K.scrollLeft = 0;
+  ulZeichnen();
+  if (daten.einst.token) ulGh('unterlagen/index.json', 'json').then(function (j) { ulDaten = j; try { localStorage.setItem('cockpit_unterlagen', JSON.stringify(j)); } catch (x) {} if ($('lbTitel').textContent === 'Arbeitsunterlagen') ulZeichnen(); }).catch(function () {});
 }
 function planLaden(PW, fertig, fehl) {
   var pfad = 'plaene/KW' + PW.kw + '.png';
