@@ -381,6 +381,7 @@ body.zumstart .kopf .mitte,body.zumstart .summe,body.zumstart .suche,body.zumsta
 .zbox{position:relative;overflow:hidden;border-radius:16px;background:#fff;border:1px solid var(--rand);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.zbox img{display:block;width:100%;max-width:none;height:auto;-webkit-user-drag:none;image-rendering:auto}.zbox.gezoomt{box-shadow:0 0 0 1px rgba(255,255,255,.18)}
 #lbKoerper .zbox{border-radius:12px}
 .htbox{background:var(--karte);border:1px solid var(--rand);border-radius:18px;padding:4px 14px;margin-bottom:6px}
+.htdatum{font-size:15px;font-weight:600;color:#d6d6da;margin:2px 4px 12px;letter-spacing:.1px}
 .htfahrt{font-size:13px;color:#e0e0e0;padding:10px 0;border-bottom:1px solid var(--rand)}
 .htz{display:flex;align-items:center;gap:12px;padding:11px 0}
 .htz+.htz{border-top:1px solid var(--rand)}
@@ -784,7 +785,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '4.72';
+var VERSION = '4.73';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -3590,6 +3591,7 @@ function planTabelle(PW) { // (3.52, Andi 25.11.: auf dem Handy auch der dunkle 
           return n ? '<div class="pgrid">' + h + '</div>' + team : ''; } catch (x) { return ''; } }
 function htZeichnen() {
   var F = htFolge(), hi = iso2(new Date()), eh = daten.eintraege.find(function (x) { return x.datum === hi; }), h = '';
+  h += '<div class="htdatum">' + esc(new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })) + '</div>'; // (4.73, Andi 30.11.) ganz oben das Datum von heute
   if (!daten.nachweis) h += '<p class="hinweis">Die Einsatzpläne sind noch nicht geladen. Einmal abgleichen.</p>';
   else if (!F.length) h += '<div class="htleer">Keine Läden mehr im Einsatzplan.<small>Sobald ein neuer Plan per Mail kommt, steht er hier.</small></div>';
   // (2.72) kompakt: eine Karte, 1. Laden oben, 2. Laden darunter, dazu die Fahrt-Anzeige (Kurzbefehle) wie auf der Startseite
