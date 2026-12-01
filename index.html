@@ -791,7 +791,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '4.79';
+var VERSION = '4.80';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -3626,9 +3626,9 @@ function htFahrZeile(f) { // (4.78, Andi 01.12. 11:23) nur kurz die Fahrzeit lau
   var x = (((daten.woche || {}).routen || {}).tage || {})[f.tag.datum]; if (!x) return '';
   var mz = function (r) { var mi = r.min; return mi < 60 ? mi + ' Min.' : Math.floor(mi / 60) + ' Std. ' + (mi % 60) + ' Min.'; };
   var q = function (r) { return r.q === 'apple' ? 'Apple Karten' : 'Route'; };
-  if (f.i === 0) { var r = x.fahrt_hotel || x.fahrt_tp; if (!r) return ''; return '<small class="htfz">' + q(r) + ': ' + mz(r) + (x.fahrt_hotel ? ' vom Hotel' : ' vom Treffpunkt') + '</small>'; }
+  if (f.i === 0) { var r = x.fahrt_hotel || x.fahrt_tp; if (!r) return ''; return '<small class="htfz">' + q(r) + ': ' + mz(r) + '</small>'; }
   var z = (x.zwischen || [])[f.i - 1]; if (!z) return '';
-  return '<small class="htfz">' + q(z) + ': ' + mz(z) + ' vom ' + f.i + '. Laden</small>';
+  return '<small class="htfz">' + q(z) + ': ' + mz(z) + '</small>';
 }
 function htZeichnen() {
   var F = htFolge(), hi = iso2(new Date()), eh = daten.eintraege.find(function (x) { return x.datum === hi; }), h = '';
