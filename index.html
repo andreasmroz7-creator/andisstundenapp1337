@@ -391,7 +391,7 @@ body.zumstart .kopf .mitte,body.zumstart .summe,body.zumstart .suche,body.zumsta
 .htz .hl{flex:1;min-width:0}
 .htz .hl small{display:block;font-size:12px;color:var(--grau)}
 /* (4.75) geänderter Treffpunkt + Fahrzeit laut Apple Karten (vom Mac, woche/routen.json) */
-.htz .hl small.http b{display:inline;font-size:inherit;line-height:inherit;margin:0;color:#fff;font-weight:700}.htz .hl small.http em{font-style:normal;color:#64d2ff}.htz .hl small.htfz{color:#9fd8ef}.htz .htroute span{white-space:normal}.htz .htroute span i{font-style:normal;color:var(--grau)}.htz .hl b .htplzb{font-size:15px;font-weight:500;color:var(--grau);letter-spacing:0}
+.htz .hl small.http b{display:inline;font-size:inherit;line-height:inherit;margin:0;color:#fff;font-weight:700}.htz .hl small.http em{font-style:normal;color:#64d2ff}.htz .hl small.htfz{color:#9fd8ef}.htz .hl .htmodus{display:flex;width:100%;margin:6px 0 4px;padding:3px;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:rgba(255,255,255,.06);cursor:pointer;font:inherit}.htz .hl .htmodus span{flex:1;padding:5px 0;border-radius:9px;font-size:13px;color:var(--grau);text-align:center;transition:background .2s,color .2s}.htz .hl .htmodus span.an{background:rgba(100,210,255,.22);color:#fff;font-weight:600}.htz .htroute span{white-space:normal}.htz .htroute span i{font-style:normal;color:var(--grau)}.htz .hl b .htplzb{font-size:15px;font-weight:500;color:var(--grau);letter-spacing:0}
 .htplanD .ptag .ptp.neu i{background:rgba(100,210,255,.25);color:#e6f7ff}
 .htroute{display:inline-flex;align-items:center;gap:5px;margin-top:3px;padding:0;border:0;background:none;color:#e0e0e0;font:inherit;font-size:13px;text-align:left;max-width:100%;cursor:pointer}
 .htroute span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.htroute i{font-style:normal;color:var(--grau);flex:none}
@@ -793,7 +793,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '4.81';
+var VERSION = '4.82';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -3624,13 +3624,36 @@ function htTpZeile(t) { // (4.75) Treffpunkt (geändert?)
   var pl = (String(t.tpPlan || '').match(/^\s*(\d{1,2}[:.]\d{2})/) || [])[1];
   return '<small class="http">Treffpunkt ' + (m ? '<b>' + (+m[1]) + ':' + m[2] + '</b> ' : '') + esc(m ? ort : tp) + (t.tpNeu && pl ? ' · <em>geändert</em> (Plan ' + esc(pl.replace(/^0/, '')) + ')' : '') + '</small>';
 }
+function htDirekt(ds, x) { // (4.82) eigener Schalter je Tag (Handy) geht vor; sonst was Claude eingetragen hat (x.direkt), sonst Treffpunkt
+  try { var m = JSON.parse(localStorage.getItem('ht_direkt') || '{}'); if (ds in m) return !!m[ds]; } catch (e) {}
+  return !!(x && x.direkt);
+}
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest && ev.target.closest('.htmodus'); if (!b) return;
+  ev.preventDefault(); ev.stopPropagation();
+  var ds = b.getAttribute('data-tag'), x = (((daten.woche || {}).routen || {}).tage || {})[ds], m = {};
+  try { m = JSON.parse(localStorage.getItem('ht_direkt') || '{}'); } catch (e) {}
+  m[ds] = !htDirekt(ds, x); try { localStorage.setItem('ht_direkt', JSON.stringify(m)); } catch (e) {}
+  htZeichnen();
+}, true);
 function htFahrZeile(f) { // (4.78, Andi 01.12. 11:23) nur kurz die Fahrzeit laut Apple Karten: 1. Laden vom Hotel, 2. Laden vom 1. Laden
   var x = (((daten.woche || {}).routen || {}).tage || {})[f.tag.datum]; if (!x) return '';
   var mz = function (r) { var mi = r.min; return mi < 60 ? mi + ' Min.' : Math.floor(mi / 60) + ' Std. ' + (mi % 60) + ' Min.'; };
   var q = function (r) { return r.q === 'apple' ? 'Apple Karten' : 'Route'; };
-  if (f.i === 0) { var r = x.fahrt_hotel || x.fahrt_tp; if (!r) return ''; return '<small class="htfz">' + q(r) + ': ' + mz(r) + '</small>'; }
-  var z = (x.zwischen || [])[f.i - 1]; if (!z) return '';
-  return '<small class="htfz">' + q(z) + ': ' + mz(z) + '</small>';
+  // (4.82, Andi 01.12. 11:32) normal immer ab/bis Treffpunkt; nur wenn er „direkt vom Hotel“ sagt (x.direkt) ab/bis Hotel
+  var h = '', di = htDirekt(f.tag.datum, x);
+  if (f.i === 0) {
+    // (4.82, Andi 01.12. 11:34) Schalter Treffpunkt/Hotel; bei Treffpunkt oben kurz: Hotel → Treffpunkt
+    if (x.fahrt_hotel && x.fahrt_tp) h += '<button type="button" class="htmodus" data-tag="' + esc(f.tag.datum) + '"><span' + (di ? '' : ' class="an"') + '>ab Treffpunkt</span><span' + (di ? ' class="an"' : '') + '>ab Hotel</span></button>';
+    if (!di && x.hotel_tp) h += '<small class="htfz">Hotel → Treffpunkt: ' + mz(x.hotel_tp) + '</small>';
+    var r = di ? (x.fahrt_hotel || x.fahrt_tp) : (x.fahrt_tp || x.fahrt_hotel); if (r) h += '<small class="htfz">' + q(r) + ': ' + mz(r) + '</small>';
+  }
+  else { var z = (x.zwischen || [])[f.i - 1]; if (z) h += '<small class="htfz">' + q(z) + ': ' + mz(z) + '</small>'; }
+  if (f.i === f.n - 1) { // letzter Laden: wie lange zurück
+    var rz = di ? (x.rueck_hotel || x.rueck_tp) : (x.rueck_tp || x.rueck_hotel);
+    if (rz) h += '<small class="htfz">Zurück ' + (rz === x.rueck_hotel ? 'zum Hotel' : 'zum Treffpunkt') + ': ' + mz(rz) + '</small>';
+  }
+  return h;
 }
 function htZeichnen() {
   var F = htFolge(), hi = iso2(new Date()), eh = daten.eintraege.find(function (x) { return x.datum === hi; }), h = '';
