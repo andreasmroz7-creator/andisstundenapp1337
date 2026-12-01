@@ -542,6 +542,8 @@ body.istoffline .sstand{color:#ff6b61}
 .htplanD .pteam .preise{display:flex;align-items:center;justify-content:space-between;width:100%;background:none;border:0;color:#e5e5ea;font:inherit;font-size:14px;font-weight:600;cursor:pointer;padding:0}
 .htplanD .pteam .preise svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;transition:transform .25s}
 .htplanD .pteam .preise[aria-expanded=true] svg{transform:rotate(180deg)}
+.htplanD .pteam .psms{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 0 4px;padding:12px 14px;border-radius:14px;background:rgba(48,209,88,.14);border:1px solid rgba(48,209,88,.35);color:#7ee2a0;font-weight:650;font-size:15px;text-decoration:none}
+.htplanD .pteam .psms svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}.htplanD .pteam .psms i{font-style:normal;font-weight:500;color:rgba(126,226,160,.75);font-size:13px}
 .htplanD .pteam .pnum{display:block;margin-top:14px}
 .htplanD .pteam .phot{display:flex;flex-direction:column;gap:3px;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.04);margin-bottom:14px}
 .htplanD .pteam .phot b{font-size:14px;font-weight:600}
@@ -791,7 +793,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '4.80';
+var VERSION = '4.81';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -3615,7 +3617,7 @@ function planTabelle(PW) { // (3.52, Andi 25.11.: auf dem Handy auch der dunkle 
           var RI = daten.reiseinfo, P = RI && String(RI.kw) === String(+PW.kw) && RI.personen ? RI.personen : [], hot = (T.find(function (x) { return x.datum >= PW.von && x.datum <= PW.bis && x.hotel; }) || {}).hotel;
           var team = (P.length || hot) ? '<div class="pteam"><button type="button" class="preise" aria-expanded="false"><span>Reiseinfo KW ' + esc(PW.kw) + '</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><div class="pnum" hidden>' +
             (hot ? '<div class="phot"><small>Hotel</small><b>' + esc(hot) + '</b></div>' : '') +
-            (P.length ? '<small class="pleut">Team</small><div class="pliste">' + P.map(function (p) { return '<div class="pzeile"><b>' + esc(p.name || '') + (p.ich ? ' (du)' : '') + '</b><span>' + esc(p.team || '') + '</span>' + (p.tel && !p.ich ? '<a href="tel:' + esc(String(p.tel).replace(/\s+/g, '')) + '">' + esc(p.tel) + '</a>' : '<a></a>') + '</div>'; }).join('') + '</div>' : '') + '</div></div>' : '';
+            (P.length ? '<small class="pleut">Team</small><div class="pliste">' + P.map(function (p) { return '<div class="pzeile"><b>' + esc(p.name || '') + (p.ich ? ' (du)' : '') + '</b><span>' + esc(p.team || '') + '</span>' + (p.tel && !p.ich ? '<a href="tel:' + esc(String(p.tel).replace(/\s+/g, '')) + '">' + esc(p.tel) + '</a>' : '<a></a>') + '</div>'; }).join('') + '</div>' : '') + /* (4.81, Andi 01.12. 11:31) Nachricht an alle aus der Reiseinfo (außer mir) */ (function () { var M = P.filter(function (p) { return !p.ich && p.tel; }); return M.length ? '<a class="psms" href="sms:/open?addresses=' + M.map(function (p) { return encodeURIComponent(String(p.tel).replace(/\s+/g, '')); }).join(',') + '"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/></svg>Nachricht senden <i>an ' + M.length + ' Leute</i></a>' : ''; })() + '</div></div>' : '';
           return n ? '<div class="pgrid">' + h + '</div>' + team : ''; } catch (x) { return ''; } }
 function htTpZeile(t) { // (4.75) Treffpunkt (geändert?)
   var tp = String(t.tp || ''), m = tp.match(/^\s*(\d{1,2})[:.](\d{2})/), ort = tp.replace(/^\s*\d{1,2}[:.]\d{2}\s*/, '').replace(/\b\d{5}\b\s*/, '').trim();
