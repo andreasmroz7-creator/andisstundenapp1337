@@ -791,7 +791,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '4.76';
+var VERSION = '4.77';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -3165,8 +3165,18 @@ function depotKurvenHolen(kopf) { // (2.41) Kursverläufe der Positionen (positi
     if (!j) return; var k = JSON.parse(b64dec(j.content) || '{}'); if (k && k.k) { daten.depotKurven = k; sichern(true); if ($('blattP').classList.contains('offen')) posZeichnen(); }
   }).catch(function () {});
 }
+// (4.77, Andi 01.12. 08:50) Ist der Mac nur gesperrt (Scalable pausiert) oder wirklich aus? status/wach.json vom Mac (gesperrt + Zeit, bei Sperre alle 15 Min. frisch)
+var macStatusT = 0;
+function macStatusHolen(kopf) {
+  if (Date.now() - macStatusT < 2 * 60e3) return; macStatusT = Date.now();
+  fetch(GH.replace('daten.json', 'status/wach.json') + '?t=' + Date.now(), { headers: kopf, cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    if (!j) return; var a = JSON.parse(b64dec(j.content) || '{}'); daten.macStatus = a; sichern(true);
+    if ($('blattD').classList.contains('offen')) depotZeichnen();
+  }).catch(function () {});
+}
+function macGesperrt() { var a = daten.macStatus; return !!(a && a.gesperrt && Date.now() - (Date.parse(a.zeit) || 0) < 35 * 60e3); }
 function depotHolen(kopf, leise) {
-  depotKurvenHolen(kopf);
+  depotKurvenHolen(kopf); macStatusHolen(kopf);
   return fetch(GHD + '?t=' + Date.now(), { headers: kopf, cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
     if (!j) return; var d = JSON.parse(b64dec(j.content) || '{}'); if (!d || d.gesamt == null) return;
     var neu = JSON.stringify(d) !== JSON.stringify(daten.depot); daten.depot = d; sichern(true);
@@ -4048,7 +4058,7 @@ function depotZeichnen() {
     '<div class="dheute" id="dAend">' + (R.leer ? '<span class="dwann">' + R.txt + ': kommt mit dem nächsten Stand vom Mac</span>' : depotAend(R.eur, R.pct, R.txt)) + '</div>' + depotGrafik(R) + '</div>' +
     '<div class="dzr" id="dZr">' + DZR.map(function (z) { return '<button type="button" data-r="' + z[0] + '" class="' + (z[0] === depotZr ? 'an' : '') + '">' + z[1] + '</button>'; }).join('') + '</div>' +
     '<div class="dzr pvg" id="dVg">' + [['', 'Kein Vergleich'], ['msci', 'MSCI World'], ['btc', 'Bitcoin']].map(function (z) { return '<button type="button" data-v="' + z[0] + '" class="' + (z[0] === depotVg ? 'an' : '') + '">' + z[1] + '</button>'; }).join('') + '</div><div class="pvgtxt" id="dVgTxt">' + (R.cmp ? '┄ ' + esc(R.cmp.txt) : depotVg && !R.leer ? 'Vergleich wird geladen …' : '') + '</div>' +
-    '<p class="hinweis" style="margin-top:14px">' + (d.live ? (Date.now() - st > 20 * 60e3 ? 'Mac aus: live' : 'Live') + ' gerechnet (' + (d.live.neuK ? 'Krypto alle 5 s' : '') + (d.live.neuK && d.live.neuW ? ', ' : '') + (d.live.neuW ? 'Aktien/ETFs ' + (boerseOffen() ? 'alle 10 s' : 'Börse zu') + ', Stand ' + new Date(d.live.tW * 1000).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' Uhr' : '') + '). Letzter Stand vom Mac: ' : 'Stand ') + st.toLocaleString('de-DE', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' Uhr' + (d.live ? '' : ', vom Mac' + (alt ? ' (älter, der Mac ist wohl aus)' : '')) + '. Mit dem Finger über das Diagramm fahren zeigt den Wert zu jedem Zeitpunkt.</p>';
+    '<p class="hinweis" style="margin-top:14px">' + (d.live ? (Date.now() - st > 20 * 60e3 ? (macGesperrt() ? 'Mac gesperrt – Scalable pausiert, bis du ihn entsperrst. Bis dahin live' : 'Mac aus: live') : 'Live') + ' gerechnet (' + (d.live.neuK ? 'Krypto alle 5 s' : '') + (d.live.neuK && d.live.neuW ? ', ' : '') + (d.live.neuW ? 'Aktien/ETFs ' + (boerseOffen() ? 'alle 10 s' : 'Börse zu') + ', Stand ' + new Date(d.live.tW * 1000).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' Uhr' : '') + '). Letzter Stand vom Mac: ' : 'Stand ') + st.toLocaleString('de-DE', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' Uhr' + (d.live ? '' : ', vom Mac' + (alt ? (macGesperrt() ? ' (der Mac ist gesperrt – Scalable pausiert, bis du ihn entsperrst)' : ' (älter, der Mac ist wohl aus)') : '')) + '. Mit dem Finger über das Diagramm fahren zeigt den Wert zu jedem Zeitpunkt.</p>';
   [].forEach.call(document.querySelectorAll('#dZr button'), function (b) { b.onclick = function () { depotZr = b.dataset.r; depotZeichnen(); }; });
   [].forEach.call(document.querySelectorAll('#dVg button'), function (b) { b.onclick = function () { depotVg = b.dataset.v; try { localStorage.setItem('cockpit_vergleich_depot', depotVg); } catch (x) {} depotZeichnen(); }; });
   $('dArt').onclick = function () { depotArt = depotArt === 'pm' ? 'eur' : 'pm'; try { localStorage.setItem('cockpit_depotart2', depotArt); } catch (x) {} depotZeichnen(); }; // ganze Breite schaltet um
