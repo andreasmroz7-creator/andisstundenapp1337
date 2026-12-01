@@ -793,7 +793,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '4.83';
+var VERSION = '4.84';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -1086,7 +1086,10 @@ function netto(brutto) {
   var soli = estTarif(zve) > 20350 ? lst * .055 : 0, kist = e.kist ? lst * .09 : 0;
   return Math.round((brutto - svKV - svPV - svRV - svAV - lst - soli - kist) * 100) / 100;
 }
-function fahrtMonat(j, m) { var min = 0, bez = 0, tage = 0; monatsEintraege(j, m).forEach(function (x) { var f = (+x.fahrMin || 0) + (+x.fahrZw || 0); if (f) { min += f; tage++; } bez += R.berechne(x).fahrt || 0; }); return { min: min, bez: bez, tage: tage }; }
+// (4.84, Andi 01.12. 12:38) An- und Abreise: bezahlt 1,5 Std., wirklich unterwegs 3 Std. → zählt mit 3 Std. zur ganzen Fahrzeit, bezahlt bleibt 1,5
+var REISE_ECHT_MIN = 180;
+function reiseEchtMin(x) { return (x.anreise ? REISE_ECHT_MIN : 0) + (x.abreise ? REISE_ECHT_MIN : 0); }
+function fahrtMonat(j, m) { var min = 0, bez = 0, tage = 0, reise = 0; monatsEintraege(j, m).forEach(function (x) { var r = R.berechne(x), rm = reiseEchtMin(x), f = (+x.fahrMin || 0) + (+x.fahrZw || 0) + rm; if (f) { min += f; tage++; } reise += rm; bez += (r.fahrt || 0) + (rm ? r.anreise || 0 : 0); }); return { min: min, bez: bez, tage: tage, reise: reise }; }
 function hm(min) { return Math.floor(min / 60) + ':' + ('0' + Math.round(min % 60)).slice(-2); }
 function kwVon(datum) { var d = new Date(datum + 'T12:00:00'), t = (d.getDay() + 6) % 7; d.setDate(d.getDate() - t + 3); var j = d.getFullYear(), e = new Date(j, 0, 4, 12); return j + '-' + (1 + Math.round(((d - e) / 864e5 - 3 + ((e.getDay() + 6) % 7)) / 7)); }
 function kwOrt(datum, ls) {
@@ -2005,7 +2008,7 @@ function jahrZeichnen() {
   fa.slice().reverse().forEach(function (x) { var w = fmax ? Math.round(x.f.min / fmax * 100) : 0;
     h += '<div class="jb"><div class="k"><b>' + mn(x.k) + '</b><span>' + (x.f.min ? hm(x.f.min) + ' Std. an ' + x.f.tage + ' Tagen · Ø ' + hm(x.f.min / x.f.tage) + ' · ' + z(x.f.bez) + ' bezahlt' : 'Fahrzeit nicht erfasst' + (x.f.bez ? ' · ' + z(x.f.bez) + ' bezahlt' : '')) + '</span></div><div class="s"><i style="width:' + w + '%;background:linear-gradient(90deg,#8a8a8a,#646464)"></i></div></div>'; });
   h += dtHtml();
-  h += '<p class="hinweis">Brutto = Stunden × ' + euroH(lohn) + ' (Einstellungen). Verpflegung steuerfrei. Netto grob geschätzt (Steuerklasse 1, ohne Kirchensteuer, Einstellungen). Fahrzeit = Hin, Rück und Zwischenfahrten aus deinen Einträgen. Gezählt wird ab ' + mn(JAHR_AB) + '.</p>';
+  h += '<p class="hinweis">Brutto = Stunden × ' + euroH(lohn) + ' (Einstellungen). Verpflegung steuerfrei. Netto grob geschätzt (Steuerklasse 1, ohne Kirchensteuer, Einstellungen). Fahrzeit = Hin, Rück und Zwischenfahrten aus deinen Einträgen, dazu je An- bzw. Abreisetag 3 Std. (bezahlt davon 1,5 Std.). Gezählt wird ab ' + mn(JAHR_AB) + '.</p>';
   $('jKoerper').innerHTML = h; dtBinden();
 }
 // (2.92) Deutschland-Ticket für die Steuer: eigener Monatspreis, Monate mit Ticket, An-/Abreisen je Monat. Synct als „dticket“ in daten.json (neuerer Stand gewinnt)
@@ -5712,10 +5715,10 @@ if ('serviceWorker' in navigator) {
     /* Fahrzeit: „Wie lange bin ich heute gefahren?“, „Wie viel Fahrzeit hatte ich diese Woche?“ (echte Minuten aus Hin-, Zwischen- und Rückfahrt) */
     if (/wie (?:lange|viel) (?:bin ich|sind wir|habe ich|hab ich)? ?(?:\S+ ){0,3}(?:gefahren|im auto)|wie ?viel fahrzeit|wie lange fahrzeit|fahrzeit (?:hatte|hab|habe)/.test(q) && !/zug|bahn|morgen|übermorgen|nächst|naechst/.test(q)) {
       var Zf2 = zeit(q, false) || { art: 'tag', d: heute0() }, Bf = bereich(Zf2); if (!Bf) return null; var mi = 0, tg = 0, hin = 0, zw = 0, zu = 0;
-      E.forEach(function (x) { if (x.datum < Bf[0] || x.datum > Bf[1]) return; var a1 = +x.fahrHin || 0, a2 = +x.fahrZw || 0, a3 = +x.fahrZur || 0; if (a1 + a2 + a3) { tg++; hin += a1; zw += a2; zu += a3; } });
-      mi = hin + zw + zu; if (!mi) return 'Da sind keine Fahrzeiten eingetragen, Meister.';
+      var rs = 0; E.forEach(function (x) { if (x.datum < Bf[0] || x.datum > Bf[1]) return; var a1 = +x.fahrHin || 0, a2 = +x.fahrZw || 0, a3 = +x.fahrZur || 0, a4 = reiseEchtMin(x); if (a1 + a2 + a3 + a4) { tg++; hin += a1; zw += a2; zu += a3; rs += a4; } });
+      mi = hin + zw + zu + rs; /* (4.84) An-/Abreise je 3 Std. mit dabei */ if (!mi) return 'Da sind keine Fahrzeiten eingetragen, Meister.';
       var hm2 = function (m) { var h_ = Math.floor(m / 60), r_ = m % 60; return (h_ ? h_ + (h_ === 1 ? ' Stunde' : ' Stunden') + (r_ ? ' und ' : '') : '') + (r_ ? r_ + ' Minuten' : ''); };
-      return (Zf2.art === 'tag' ? wannTxt(Zf2.d) + ' bist du ' : 'An ' + tg + (tg === 1 ? ' Tag' : ' Tagen') + ' bist du ') + hm2(mi) + ' gefahren' + (Zf2.art === 'tag' ? ': hin ' + hm2(hin) + (zw ? ', zwischen den Läden ' + hm2(zw) : '') + (zu ? ', zurück ' + hm2(zu) : '') : '') + '.';
+      return (Zf2.art === 'tag' ? wannTxt(Zf2.d) + ' bist du ' : 'An ' + tg + (tg === 1 ? ' Tag' : ' Tagen') + ' bist du ') + hm2(mi) + ' gefahren' + (Zf2.art === 'tag' ? ': hin ' + hm2(hin) + (zw ? ', zwischen den Läden ' + hm2(zw) : '') + (zu ? ', zurück ' + hm2(zu) : '') + (rs ? ', An- oder Abreise ' + hm2(rs) : '') : (rs ? ', davon An- und Abreise ' + hm2(rs) : '')) + '.';
     }
     /* Hotel/Schlafen: „Wo schlafe ich morgen?“, „Welches Hotel habe ich nächste Woche?“ */
     if (/wo (?:schlafe|übernachte|uebernachte|penne|pennen|schlafen) (?:ich|wir)|welches hotel|wie hei(?:ß|ss)t (?:das|unser|mein) hotel|wo ist (?:das|unser|mein) hotel/.test(q)) {
