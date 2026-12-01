@@ -793,7 +793,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '4.84';
+var VERSION = '4.85';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -5389,8 +5389,9 @@ if ('serviceWorker' in navigator) {
   /* ---------- Termine ---------- */
   function termine() { try { return tmListe(); } catch (e) { return []; } }
   function terminTxt(e) { var d = new Date(e.t); return wannTxt(d) + (e.g ? '' : ' um ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr') + ': ' + e.ti; }
+  function tmKomp(q) { return q.replace(/\b([a-zäöüß]{3,}?)termin\b/g, function (m_, w_) { return /^(?:neu|neue|einen|ein|kein)$/.test(w_) ? m_ : 'termin ' + w_; }); } // (4.85, Andi 01.12. 17:52) „einen Zahnarzttermin“ = Termin „Zahnarzt“
   function terminNeu(t) {
-    var q = norm(t), m = /^(?:trag (?:mir )?(?:bitte )?(?:einen |nen |ein )?termin (?:ein|an)|neuer termin|neuen termin|termin eintragen|termin anlegen|leg (?:mir )?(?:einen |nen )?termin an|erstell (?:mir )?(?:einen |nen )?termin|erstelle (?:einen )?termin|merk dir (?:einen )?termin|termin)\s*(?:für |fuer )?(.*)$/.exec(q);
+    var q = tmKomp(norm(t)), m = /^(?:trag (?:mir )?(?:bitte )?(?:einen |nen |ein )?termin (?:ein|an)|neuer termin|neuen termin|termin eintragen|termin anlegen|leg (?:mir )?(?:einen |nen )?termin an|erstell (?:mir )?(?:einen |nen )?termin|erstelle (?:einen )?termin|merk dir (?:einen )?termin|termin)\s*(?:für |fuer )?(.*)$/.exec(q);
     var rest = m && m[1] ? m[1] : '';
     if (!rest && /\btermin\b/.test(q)) { /* (3.84, Andi 26.11.) freie Sätze: „Yo, trag mal am Freitag einen Termin ein mit dem Namen Zahnarzt um 15 Uhr“ */
       rest = q.replace(/^(?:yo|hey|ey|ok|okay|also|jarvis)[\s,]+/, '').replace(/\b(?:kannst|könntest|koenntest) du\b/g, ' ').replace(/\b(?:trag(?:e)?|eintragen|erstell(?:e|en)?|anlegen|merk dir|neue[nr]?)\b/g, ' ').replace(/\bleg\b([^]*?)\ban\b/, ' $1 ')
@@ -5802,7 +5803,7 @@ if ('serviceWorker' in navigator) {
     { var ax = null; try { ax = arbeitExtra(q); } catch (e) { ax = null; } if (ax) return ax; }
 
     /* Termin eintragen */
-    if ((/^(?:trag|neuer termin|neuen termin|termin (?:eintragen|anlegen)|leg (?:mir )?(?:einen |nen )?termin|erstell|merk dir (?:einen )?termin|termin (?:am|für|fuer|morgen|heute|übermorgen|nächsten|naechsten|\d))/.test(q) || /\b(?:trag\w*|eintragen|anlegen|erstell\w*|merk dir|leg)\b/.test(q) && !/(?:lösch|loesch|verschieb|absag|streich)/.test(q)) && /\btermin\b/.test(q)) { x = terminNeu(t); if (x) return x; }
+    if ((/^(?:trag|neuer termin|neuen termin|termin (?:eintragen|anlegen)|leg (?:mir )?(?:einen |nen )?termin|erstell|merk dir (?:einen )?termin|termin (?:am|für|fuer|morgen|heute|übermorgen|nächsten|naechsten|\d))/.test(q) || /\b(?:trag\w*|eintragen|anlegen|erstell\w*|merk dir|leg)\b/.test(q) && !/(?:lösch|loesch|verschieb|absag|streich)/.test(q)) && /\btermin\b/.test(tmKomp(q))) { x = terminNeu(t); if (x) return x; }
     /* Termine abfragen */
     if ((/\btermin|\btermine\b|\bverabredung|\bkalender\b|was steht an\b|was (?:hab|habe) ich vor(?:\s|$)/.test(q)) && !/stunde|eingetragen|gearbeitet/.test(q)) return termineTxt(q);
 
