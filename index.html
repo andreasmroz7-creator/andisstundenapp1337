@@ -791,7 +791,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '4.75';
+var VERSION = '4.76';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -3545,7 +3545,7 @@ function termineSync(kopf) {
     return fetch(GHT, { method: 'PUT', headers: kopf, body: JSON.stringify(body) });
   }).catch(function () {});
 }
-// (2.63) Lohnabrechnungen: Daten vom Mac (positionen.json „lohn“), PDFs liegen in Google Drive (Cloud/Lohnabrechnungen)
+// (2.63) Lohnabrechnungen: Daten vom Mac (positionen.json „lohn“), PDFs liegen in Google Drive (Claude/Lohnabrechnungen)
 var lohnJahr = null, lohnK = null;
 function lohnDaten() { var A = daten.depotKurven && daten.depotKurven.lohn, B = daten.lohnRepo; A = A && A.m && A.m.length ? A : null; B = B && B.m && B.m.length ? B : null;
   if (!B) return A; if (!A) return B; // neuerer Stand / mehr Abrechnungen gewinnt, Arbeitszeitkonto immer aus dem Repo
@@ -3721,7 +3721,7 @@ function lohnZeichnen() {
     return '<div class="lz klick" data-k="' + x.m + '"><div>' + lohnMonat(x.m) + '<small>Brutto ' + euro(x.br) + (s.u ? ' · ' + s.u.toLocaleString('de-DE') + ' Überstd.' : '') + '</small></div><div class="r"><b>' + euroH(x.au) + '</b><small>ausgezahlt</small></div></div>'; }).join('') + '</div>';
   if (L.bes && L.bes.length) h += '<div class="lsek"><div class="dpt">Bescheinigungen</div>' + L.bes.map(function (b, i) { return '<div class="lz klick" data-bes="' + i + '"><div>' + esc(b.t) + '</div><div class="r" style="color:var(--grau)">ansehen ›</div></div>'; }).join('') + '</div>';
   if (L.ordner) h += '<a class="lknopf" target="_blank" rel="noopener" href="https://drive.google.com/drive/folders/' + encodeURIComponent(L.ordner) + '">Alle Abrechnungen in Google Drive</a>';
-  h += '<p class="hinweis" style="margin-top:14px">Stand ' + new Date(L.stand + 'T12:00').toLocaleDateString('de-DE') + '. Neue Abrechnungen in Google Drive (Cloud/Lohnabrechnungen) holt Claude jede Nacht automatisch.</p>';
+  h += '<p class="hinweis" style="margin-top:14px">Stand ' + new Date(L.stand + 'T12:00').toLocaleDateString('de-DE') + '. Neue Abrechnungen in Google Drive (Claude/Lohnabrechnungen) holt Claude jede Nacht automatisch.</p>';
   $('lKoerper').innerHTML = h;
   [].forEach.call(document.querySelectorAll('#lKoerper .ljahr button'), function (b) { b.onclick = function () { lohnJahr = b.dataset.j; lohnZeichnen(); }; });
   [].forEach.call(document.querySelectorAll('#lKoerper [data-k]'), function (b) { b.onclick = function () { lohnOeffnen(b.dataset.k); }; });
