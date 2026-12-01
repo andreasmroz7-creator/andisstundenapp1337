@@ -846,7 +846,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '4.86';
+var VERSION = '4.87';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -1810,7 +1810,7 @@ function startZeichnen(still) {
   var ulL = ulListe(); // (4.72, Andi 30.11.) Arbeitsunterlagen: Formulare zum schnellen Teilen
   k('unterlagen', IC.ordner, 'linear-gradient(135deg,#a8a8a8,#5a5a5a)', 'Arbeitsunterlagen', ulL.length ? ulL.length + ' Formulare' : 'Formulare', ulL.length ? ulL.map(function (u) { return esc(u.titel); }).join(' · ') : 'Inventurbericht · Inventurprotokoll', '', false);
   var pkS0 = pkSumme(), pkN0 = pkKarten().length, pkSe0 = pkSets().length; // (4.86) Pokémon-Sammlung
-  k('pokemon', IC.pokeball, 'linear-gradient(135deg,#a8a8a8,#5a5a5a)', 'Pokémon', pkN0 || pkSealed().length ? pxEuro(pkS0.gesamt) : 'Scannen ›', pkN0 || pkSealed().length ? pkS0.n + ' Karten in ' + pkSe0 + (pkSe0 === 1 ? ' Set' : ' Sets') + (pkSealed().length ? ' · ' + pkSealed().length + ' Sealed' : '') : 'Karten scannen – Wert und Sets automatisch', '', false);
+  k('pokemon', IC.pokeball, 'linear-gradient(135deg,#a8a8a8,#5a5a5a)', 'Pokémon', pkN0 || pkSealed().length ? pxEuro(pkS0.gesamt) : 'Scannen ›', pkN0 || pkSealed().length ? pkS0.n + (pkS0.n === 1 ? ' Karte in ' : ' Karten in ') + pkSe0 + (pkSe0 === 1 ? ' Set' : ' Sets') + (pkSealed().length ? ' · ' + pkSealed().length + ' Sealed' : '') : 'Karten scannen – Wert und Sets automatisch', '', false);
   var tvL = tvOhneApp(tvLaeuftJetzt()); // (4.06, Andi 28.11.) auf der Kachel sehen, was gerade läuft
   k('tv', IC.tv, 'linear-gradient(135deg,#a2a2a2,#585858)', 'Fernbedienung', tvL ? '<span class="tvkl" style="animation-delay:-' + (Date.now() % 3200) + 'ms">' + esc(tvL.split(' · ')[0]) + '</span>' : 'TV ›', tvL ? (tvL.split(' · ').slice(1).join(' · ') ? '<span class="tvkl2">' + esc(tvL.split(' · ').slice(1).join(' · ')) + '</span>' : '') : 'Intro überspringen, nächste Folge, Folgen wählen', '', false); /* (4.14, Andi) Titel neben dem Symbol, statt „Läuft“ der Name grün pulsierend */ // (3.97, Andi 28.11.) Serien am Mac/Fernseher steuern
   var gsS = gsSerien()[0], gs = gsS && gsS.letzte; // (4.36) zuletzt geschaute Serie, fertig mit Haken
@@ -4756,7 +4756,7 @@ function pkStandTxt() { var t = 0; pkKarten().forEach(function (k) { var a = pkP
   return t ? 'Preise: Cardmarket (Trend) · Stand ' + new Date(t).toLocaleString('de-DE', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Preise: Cardmarket (Trend)'; }
 function pkZeichnen() {
   var K = $('pkKoerper'), S = pkSumme(), SE = pkSets(), SL = pkSealed(), KA = pkKarten();
-  var h = '<div class="pkkopf"><small>Gesamtwert</small><b>' + pxEuro(S.gesamt) + '</b><div class="pkteile"><span>' + S.n + ' Karten · ' + euroH(S.karten) + '</span><span>' + SL.reduce(function (a, x) { return a + x.n; }, 0) + ' Sealed · ' + euroH(S.sealed) + '</span></div>'
+  var h = '<div class="pkkopf"><small>Gesamtwert</small><b>' + pxEuro(S.gesamt) + '</b><div class="pkteile"><span>' + S.n + (S.n === 1 ? ' Karte · ' : ' Karten · ') + euroH(S.karten) + '</span><span>' + SL.reduce(function (a, x) { return a + x.n; }, 0) + ' Sealed · ' + euroH(S.sealed) + '</span></div>'
     + (pkMac && pkMac.verlauf && pkMac.verlauf.length > 1 ? pkVerlaufSvg(pkMac.verlauf) : '') + '<p class="hinweis">' + pkStandTxt() + '</p></div>';
   h += '<div class="pkknoepfe"><button type="button" id="pkScan"><svg viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><rect x="8.5" y="7" width="7" height="10" rx="1.2"/></svg>Karte scannen</button>'
     + '<button type="button" id="pkSuch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>Suchen</button><button type="button" id="pkSealNeu"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg>Box / Sealed</button></div>';
