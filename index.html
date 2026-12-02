@@ -849,7 +849,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '4.94';
+var VERSION = '4.95';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -4792,16 +4792,19 @@ function pkKBild(k, g) { // (4.91, Andi 02.12.) eigenes Foto > offizielles TCGde
   if (k.foto) return esc(k.foto); var m = pkMac && pkMac.karten && pkMac.karten[k.id]; return pkBildUrl((m && m.b) || k.bild, g); }
 function pkKachel(k) { var p = pkPreis(k); return '<button type="button" class="pkk" data-k="' + esc(k.id) + '"><img alt="" loading="lazy" src="' + pkKBild(k, 'low.webp') + '">' + (k.n > 1 ? '<em>' + k.n + '×</em>' : '') + '<b>' + esc(k.name) + '</b><small>' + esc(k.nr) + (k.v !== 'n' ? ' · ' + (k.v === 'r' ? 'Reverse' : 'Holo') : '') + '</small><span>' + (p != null ? euroH(p) : '–') + '</span></button>'; }
 function pkKachelnAn(K) { [].forEach.call(K.querySelectorAll('.pkk'), function (el) { el.onclick = function () { pkKarteZeigen(el.dataset.k); }; }); }
-function pk2(titel) { $('pk2Titel').textContent = titel; $('blattPk2').classList.add('offen'); var K = $('pk2Koerper'); K.scrollTop = 0; return K; }
+function pk2(titel) { $('pk2Titel').textContent = titel; $('blattPk2').classList.add('offen'); var K = $('pk2Koerper'); K.scrollTop = 0; delete K.dataset.set; delete K.dataset.karte; return K; }
 function pkSetZeigen(id) {
   var e = pkSets().filter(function (x) { return x.id === id; })[0]; if (!e) { blattZu($('blattPk2')); pkZeichnen(); return; }
   var K = pk2(e.set.name || id), L = e.karten.slice().sort(function (a, b) { return String(a.nr).localeCompare(String(b.nr), 'de', { numeric: true }); });
   K.innerHTML = '<div class="pkkopf klein"><b>' + euroH(e.wert) + '</b><small>' + e.hab + (e.set.off ? ' von ' + e.set.off : '') + ' Karten · ' + L.reduce(function (a, x) { return a + x.n; }, 0) + ' Stück</small><div class="pkbalken"><i style="width:' + (e.set.off ? Math.min(100, e.hab / e.set.off * 100) : 0).toFixed(1) + '%"></i></div></div>'
     + '<div class="pkgrid">' + L.map(pkKachel).join('') + '</div>';
-  pkKachelnAn(K); K.dataset.set = id;
+  pkKachelnAn(K); K.dataset.set = id; delete K.dataset.karte;
 }
+var pkVonSet = null; // (4.94, Andi 02.12.) Karte aus einem Set geöffnet: „Zurück“ führt wieder ins Set
 function pkKarteZeigen(id) {
-  var k = pkD.karten.filter(function (x) { return x.id === id; })[0]; if (!k) return; var K = pk2(k.name), p = pkPreis(k);
+  var k = pkD.karten.filter(function (x) { return x.id === id; })[0]; if (!k) return; var K0 = $('pk2Koerper');
+  if ($('blattPk2').classList.contains('offen') && K0.dataset.set) pkVonSet = K0.dataset.set; else if (!K0.dataset.karte) pkVonSet = null;
+  var K = pk2(k.name), p = pkPreis(k); K.dataset.karte = id;
   K.innerHTML = '<div class="pkdetail"><img alt="" src="' + pkKBild(k, 'high.webp') + '"><b>' + esc(k.name) + '</b><small>' + esc(k.set && k.set.name || '') + ' · ' + esc(k.nr) + (k.set && k.set.off ? '/' + k.set.off : '') + (k.rar ? ' · ' + esc(k.rar) : '') + '</small>'
     + '<div class="pkpreis">' + (p != null ? euroH(p) : 'Kein Preis') + '<small>pro Karte · Cardmarket Trend' + (k.n > 1 && p ? ' · zusammen ' + euro(p * k.n) : '') + '</small></div>'
     + '<div class="pkvar">' + ['n', 'r', 'h'].map(function (v) { return '<button type="button" data-v="' + v + '"' + (k.v === v ? ' class="an"' : '') + '>' + pkVariante(v) + '</button>'; }).join('') + '</div>'
@@ -4851,7 +4854,7 @@ function pkSealForm(id) {
 }
 $('pkScanK').onclick = pkScanAuf; $('pkCamZu').onclick = pkScanZu; $('pkCamFertig').onclick = pkScanZu; $('pkAus').onclick = pkAusloesen;
 $('pkFoto').onchange = function () { var f = this.files && this.files[0]; this.value = ''; pkFotoGewaehlt(f); };
-$('blattPk2').querySelector('.schliessen').onclick = function () { blattZu($('blattPk2')); if ($('blattPk').classList.contains('offen')) pkZeichnen(); };
+$('blattPk2').querySelector('.schliessen').onclick = function () { var K0 = $('pk2Koerper'); if (K0.dataset.karte && pkVonSet && pkSets().some(function (e) { return e.id === pkVonSet; })) { var z = pkVonSet; pkVonSet = null; pkSetZeigen(z); return; } pkVonSet = null; delete K0.dataset.karte; delete K0.dataset.set; blattZu($('blattPk2')); if ($('blattPk').classList.contains('offen')) pkZeichnen(); };
 // ---------- (4.72, Andi 30.11.) Arbeitsunterlagen: Formulare aus dem Daten-Repo (unterlagen/), antippen = teilen ----------
 var ulDaten = null, ulBlobs = {}, ulBilder = {};
 try { ulDaten = JSON.parse(localStorage.getItem('cockpit_unterlagen') || 'null'); } catch (x) {}
