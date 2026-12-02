@@ -41,6 +41,7 @@ body.runter .festpfeil:not(#zurStart){opacity:0;transform:translateY(-14px) scal
 .summe{background:var(--karte);border:1px solid var(--rand);border-radius:20px;padding:16px;margin-bottom:14px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
 .summe .gross{font-size:34px;font-weight:700;letter-spacing:-.5px}
 .summe .klein{color:var(--grau);font-size:13px}
+.heutetrenn{height:1px;background:rgba(255,255,255,.22);margin:12px 6px 12px}
 .tag{background:var(--karte);border:1px solid var(--rand);border-radius:16px;padding:12px 14px;margin-bottom:8px;display:flex;align-items:center;gap:12px;cursor:pointer}
 .tag .d{width:44px;text-align:center;flex:none}
 .tag .d b{display:block;font-size:20px}.tag .d span{font-size:12px;color:var(--grau)}
@@ -846,7 +847,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '4.87';
+var VERSION = '4.88';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -1155,8 +1156,10 @@ function zeichneEcht() {
   $('monat').textContent = MONATE[ansicht.m] + ' ' + ansicht.j;
   var ls = monatsEintraege(ansicht.j, ansicht.m), sum = 0, verpf = 0, html = '', kwVor = null, kwSum = {};
   ls.forEach(function (x) { var k = kwVon(x.datum); kwSum[k] = (kwSum[k] || 0) + R.berechne(x).gesamt; });
+  var hiT = iso2(new Date()), heuteHtml = ''; // (4.88, Andi 02.12.) heutiger Tag immer ganz oben, darunter eine Trennlinie
   ls.slice().reverse().forEach(function (x) { // (2.51) neuester Tag oben, der erste des Monats ganz unten
-    var kw = kwVon(x.datum); if (kw !== kwVor) { kwVor = kw; html += '<div class="kwzeile"><span>KW ' + kw.split('-')[1] + (kwOrt(x.datum, ls) ? ' · ' + esc(kwOrt(x.datum, ls)) : '') + '</span><b>' + z(kwSum[kw]) + ' Std.</b></div>'; }
+    var istHeute = x.datum === hiT, html0 = html; if (istHeute) html = '';
+    var kw = kwVor; if (!istHeute) kw = kwVon(x.datum); if (kw !== kwVor) { kwVor = kw; html += '<div class="kwzeile"><span>KW ' + kw.split('-')[1] + (kwOrt(x.datum, ls) ? ' · ' + esc(kwOrt(x.datum, ls)) : '') + '</span><b>' + z(kwSum[kw]) + ' Std.</b></div>'; }
     var r = R.berechne(x); sum += r.gesamt; verpf += r.verpflegung;
     var d = new Date(x.datum + 'T12:00:00');
     var ld = (x.laeden || []).map(function (l) { var s = l.ort ? esc(l.ort) + (l.fil ? ' <span style="color:var(--grau)">' + esc(l.fil) + '</span>' : '') + (l.art === 'GM' ? ' (GM)' : '') : l.art;
@@ -1174,11 +1177,13 @@ function zeichneEcht() {
     html += '<div class="tag" data-id="' + x.id + '"><div class="d"><b>' + d.getDate() + '</b><span>' + TAGE[d.getDay()] + '</span></div>' +
       '<div class="info"><div class="z1">' + ld + (x.team === 'halle' ? ' · Halle' : '') + '</div>' + teile.join(' · ') + (r.verpflegung ? ' · ' + euroH(r.verpflegung) : '') + (x.datum === iso2(new Date()) ? fahrtLiveHtml(x.datum) : '') + '</div>' +
       '<div class="h">' + z(r.gesamt) + '</div></div>';
+    if (istHeute) { heuteHtml = html; html = html0; }
   });
+  if (heuteHtml) html = heuteHtml + (html ? '<div class="heutetrenn"></div>' : '') + html;
   var hi = iso2(new Date());
   if (hi.slice(0, 7) === ansicht.j + '-' + String(ansicht.m + 1).padStart(2, '0') && !ls.some(function (x) { return x.datum === hi; })) {
     var fl = fahrtLiveHtml(hi), pt = planTag(hi);
-    if (fl || (pt && (pt.laeden || []).length)) { var dh = new Date(); html = '<div class="tag live" id="heuteNeu"><div class="d"><b>' + dh.getDate() + '</b><span>' + TAGE[dh.getDay()] + '</span></div><div class="info"><div class="z1">' + (pt && pt.laeden ? pt.laeden.map(function (l) { return esc(l.ort) + ' <span style="color:var(--grau)">' + esc(l.fil) + '</span>'; }).join(' + ') : 'Heute') + '</div>Noch keine Zeiten · tippen zum Eintragen' + fl + '</div><div class="h">–</div></div>' + html; }
+    if (fl || (pt && (pt.laeden || []).length)) { var dh = new Date(); html = '<div class="tag live" id="heuteNeu"><div class="d"><b>' + dh.getDate() + '</b><span>' + TAGE[dh.getDay()] + '</span></div><div class="info"><div class="z1">' + (pt && pt.laeden ? pt.laeden.map(function (l) { return esc(l.ort) + ' <span style="color:var(--grau)">' + esc(l.fil) + '</span>'; }).join(' + ') : 'Heute') + '</div>Noch keine Zeiten · tippen zum Eintragen' + fl + '</div><div class="h">–</div></div>' + (html ? '<div class="heutetrenn"></div>' : '') + html; }
   }
   $('liste').innerHTML = html || '<div class="leer">Noch keine Stunden in diesem Monat.<br>Tippe auf +</div>';
   if ($('heuteNeu')) $('heuteNeu').onclick = function (ev) { ev.stopPropagation(); oeffne(neuerEintrag(hi), true); };
