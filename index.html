@@ -584,8 +584,10 @@ body.istoffline .sstand{color:#ff6b61}
 .pklogo{width:64px;height:30px;object-fit:contain;flex:none}.pksetm{flex:1;min-width:0}.pksetm b,.pkseal b{display:block;font-size:15px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pksetm small,.pkseal small{display:block;color:var(--grau);font-size:12.5px;margin-top:2px}
 .pkseal>div:first-child{flex:1;min-width:0}.pkw{font-weight:650;white-space:nowrap}.pkohne{color:#ff9f0a;font-size:13px;font-weight:600}
 .pkbalken{height:5px;border-radius:3px;background:rgba(255,255,255,.1);margin-top:7px;overflow:hidden}.pkbalken i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#8e8e8e,#e6e6e6)}
-.pkgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.pkk{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:6px 6px 8px;border-radius:14px;border:0;background:#232323;color:var(--txt);font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s,opacity .2s}.pkk:active{transform:scale(.97)}
+.pkgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.pkleer{width:100%;aspect-ratio:63/88;border-radius:7px;background:#2c2c2c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#6e6e73;font-size:11px;font-weight:600}
+.pkleer svg{width:30%;height:auto;opacity:.55}
+.pkk{position:relative;min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:6px 6px 8px;border-radius:14px;border:0;background:#232323;color:var(--txt);font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s,opacity .2s}.pkk:active{transform:scale(.97)}
 .pkk img{width:100%;aspect-ratio:63/88;object-fit:cover;border-radius:7px;background:#2c2c2c}.pkk b{font-size:12.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}.pkk small{font-size:11px;color:var(--grau)}.pkk span{font-size:13px;font-weight:650}
 .pkk em{position:absolute;top:10px;right:10px;font-style:normal;font-size:11.5px;font-weight:750;background:rgba(0,0,0,.75);border-radius:8px;padding:2px 6px}
 .pkk.laedt{opacity:.5}.pkk.drin{box-shadow:0 0 0 2px var(--ok)}
@@ -847,7 +849,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '4.89';
+var VERSION = '4.90';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -4749,8 +4751,8 @@ function pkAuswerten(c, w, h) {
 function pkCamTreffer(k) {
   var p = pkPreis(k), S = pkSets().filter(function (e) { return e.id === (k.set && k.set.id); })[0];
   $('pkCamInfo').textContent = 'Gespeichert – nächste Karte in den Rahmen halten';
-  $('pkCamErg').innerHTML = '<div class="pktreffer"><img alt="" src="' + esc(k.bild) + '/low.webp"><div><b>' + esc(k.name) + '</b><small>' + esc(k.set && k.set.name || '') + ' · ' + esc(k.nr) + (k.set && k.set.off ? '/' + k.set.off : '') + (k.n > 1 ? ' · jetzt ' + k.n + '×' : '') + '</small>'
-    + '<small>' + (S ? S.hab + ' von ' + (k.set.off || '?') + ' Karten im Set' : '') + '</small><span>' + (p != null ? euroH(p) : 'kein Preis') + '</span></div><button type="button" id="pkRueck">Rückgängig</button></div>';
+  $('pkCamErg').innerHTML = '<div class="pktreffer"><img alt="" src="' + pkBildUrl(k.bild, 'low.webp') + '"><div><b>' + esc(k.name) + '</b><small>' + esc(k.set && k.set.name || '') + ' · ' + esc(k.nr) + (k.set && k.set.off ? '/' + k.set.off : '') + (k.n > 1 ? ' · jetzt ' + k.n + '×' : '') + '</small>'
+    + '<small>' + (S ? S.hab + (k.set.off ? ' von ' + k.set.off : '') + ' Karten im Set' : '') + '</small><span>' + (p != null ? euroH(p) : 'kein Preis') + '</span></div><button type="button" id="pkRueck">Rückgängig</button></div>';
   $('pkRueck').onclick = function () { pkAnzahl(k.id, -1); $('pkCamErg').innerHTML = ''; $('pkCamInfo').textContent = 'Zurückgenommen'; };
   try { navigator.vibrate && navigator.vibrate(30); } catch (x) {}
 }
@@ -4768,7 +4770,7 @@ function pkZeichnen() {
   if (!KA.length && !SL.length) h += '<p class="hinweis" style="text-align:center;margin:26px 10px">Noch nichts drin. Tippe auf „Karte scannen“ und halte eine Karte in den Rahmen – sie wird erkannt und landet automatisch im richtigen Set.</p>';
   if (SE.length) h += '<div class="pksek">Sets</div>' + SE.map(function (e) { var off = e.set.off || 0, q = off ? Math.min(100, e.hab / off * 100) : 0;
     return '<div class="pkset" data-set="' + esc(e.id) + '">' + (e.set.logo ? '<img class="pklogo" alt="" src="' + esc(e.set.logo) + '.webp" onerror="this.style.visibility=\'hidden\'">' : '<span class="pklogo"></span>')
-      + '<div class="pksetm"><b>' + esc(e.set.name || e.id) + '</b><small>' + e.hab + ' von ' + (off || '?') + ' Karten</small><div class="pkbalken"><i style="width:' + q.toFixed(1) + '%"></i></div></div><div class="pkw">' + euroH(e.wert) + '</div></div>'; }).join('');
+      + '<div class="pksetm"><b>' + esc(e.set.name || e.id) + '</b><small>' + e.hab + (off ? ' von ' + off : '') + ' Karten</small><div class="pkbalken"><i style="width:' + q.toFixed(1) + '%"></i></div></div><div class="pkw">' + euroH(e.wert) + '</div></div>'; }).join('');
   if (SL.length) h += '<div class="pksek">Sealed</div>' + SL.map(function (s) { return '<div class="pkseal" data-s="' + esc(s.id) + '"><div><b>' + esc(s.name) + '</b><small>' + esc(s.typ || 'Sealed') + (s.n > 1 ? ' · ' + s.n + ' Stück' : '') + (s.kauf ? ' · gekauft für ' + euro(s.kauf) : '') + '</small></div><div class="pkw">' + (s.preis ? euroH(s.preis * s.n) : '<span class="pkohne">Preis fehlt</span>') + '</div></div>'; }).join('');
   var top = KA.filter(function (k) { return pkPreis(k); }).sort(function (a, b) { return pkPreis(b) - pkPreis(a); }).slice(0, 6);
   if (top.length) h += '<div class="pksek">Wertvollste Karten</div><div class="pkgrid">' + top.map(pkKachel).join('') + '</div>';
@@ -4781,19 +4783,23 @@ function pkZeichnen() {
 function pkVerlaufSvg(V) { var L = V.slice(-60), mn = Math.min.apply(null, L.map(function (x) { return x.w; })), mx = Math.max.apply(null, L.map(function (x) { return x.w; })), sp = mx - mn || 1;
   var p = L.map(function (x, i) { return (i / (L.length - 1) * 300).toFixed(1) + ',' + (38 - (x.w - mn) / sp * 34).toFixed(1); }).join(' ');
   return '<svg class="pkverl" viewBox="0 0 300 40" preserveAspectRatio="none"><polyline points="' + p + '" fill="none" stroke="' + (L[L.length - 1].w >= L[0].w ? 'var(--ok)' : 'var(--rot)') + '" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>'; }
-function pkKachel(k) { var p = pkPreis(k); return '<button type="button" class="pkk" data-k="' + esc(k.id) + '"><img alt="" loading="lazy" src="' + esc(k.bild) + '/low.webp">' + (k.n > 1 ? '<em>' + k.n + '×</em>' : '') + '<b>' + esc(k.name) + '</b><small>' + esc(k.nr) + (k.v !== 'n' ? ' · ' + (k.v === 'r' ? 'Reverse' : 'Holo') : '') + '</small><span>' + (p != null ? euroH(p) : '–') + '</span></button>'; }
+// (4.90, Andi 02.12.) Karten ohne Bild (z. B. Promos, TCGdex hat keins) bzw. Bild lädt nicht: Platzhalter statt „?“
+var PK_LEER = '<div class="pkleer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M3 12h6m6 0h6"/><circle cx="12" cy="12" r="3"/></svg>Kein Bild</div>';
+document.addEventListener('error', function (ev) { var t = ev.target; if (t && t.tagName === 'IMG' && t.closest && t.closest('.pkk,.pkdetail,.pktreffer') && !t.dataset.leer) { t.dataset.leer = 1; var d = document.createElement('div'); d.innerHTML = PK_LEER; var n = d.firstChild; if (t.closest('.pkdetail')) n.style.maxWidth = '260px', n.style.margin = '0 auto'; t.replaceWith(n); } }, true);
+function pkBildUrl(b, g) { return b ? esc(b) + '/' + g : 'data:,'; }
+function pkKachel(k) { var p = pkPreis(k); return '<button type="button" class="pkk" data-k="' + esc(k.id) + '"><img alt="" loading="lazy" src="' + pkBildUrl(k.bild, 'low.webp') + '">' + (k.n > 1 ? '<em>' + k.n + '×</em>' : '') + '<b>' + esc(k.name) + '</b><small>' + esc(k.nr) + (k.v !== 'n' ? ' · ' + (k.v === 'r' ? 'Reverse' : 'Holo') : '') + '</small><span>' + (p != null ? euroH(p) : '–') + '</span></button>'; }
 function pkKachelnAn(K) { [].forEach.call(K.querySelectorAll('.pkk'), function (el) { el.onclick = function () { pkKarteZeigen(el.dataset.k); }; }); }
 function pk2(titel) { $('pk2Titel').textContent = titel; $('blattPk2').classList.add('offen'); var K = $('pk2Koerper'); K.scrollTop = 0; return K; }
 function pkSetZeigen(id) {
   var e = pkSets().filter(function (x) { return x.id === id; })[0]; if (!e) { blattZu($('blattPk2')); pkZeichnen(); return; }
   var K = pk2(e.set.name || id), L = e.karten.slice().sort(function (a, b) { return String(a.nr).localeCompare(String(b.nr), 'de', { numeric: true }); });
-  K.innerHTML = '<div class="pkkopf klein"><b>' + euroH(e.wert) + '</b><small>' + e.hab + ' von ' + (e.set.off || '?') + ' Karten · ' + L.reduce(function (a, x) { return a + x.n; }, 0) + ' Stück</small><div class="pkbalken"><i style="width:' + (e.set.off ? Math.min(100, e.hab / e.set.off * 100) : 0).toFixed(1) + '%"></i></div></div>'
+  K.innerHTML = '<div class="pkkopf klein"><b>' + euroH(e.wert) + '</b><small>' + e.hab + (e.set.off ? ' von ' + e.set.off : '') + ' Karten · ' + L.reduce(function (a, x) { return a + x.n; }, 0) + ' Stück</small><div class="pkbalken"><i style="width:' + (e.set.off ? Math.min(100, e.hab / e.set.off * 100) : 0).toFixed(1) + '%"></i></div></div>'
     + '<div class="pkgrid">' + L.map(pkKachel).join('') + '</div>';
   pkKachelnAn(K); K.dataset.set = id;
 }
 function pkKarteZeigen(id) {
   var k = pkD.karten.filter(function (x) { return x.id === id; })[0]; if (!k) return; var K = pk2(k.name), p = pkPreis(k);
-  K.innerHTML = '<div class="pkdetail"><img alt="" src="' + esc(k.bild) + '/high.webp"><b>' + esc(k.name) + '</b><small>' + esc(k.set && k.set.name || '') + ' · ' + esc(k.nr) + (k.set && k.set.off ? '/' + k.set.off : '') + (k.rar ? ' · ' + esc(k.rar) : '') + '</small>'
+  K.innerHTML = '<div class="pkdetail"><img alt="" src="' + pkBildUrl(k.bild, 'high.webp') + '"><b>' + esc(k.name) + '</b><small>' + esc(k.set && k.set.name || '') + ' · ' + esc(k.nr) + (k.set && k.set.off ? '/' + k.set.off : '') + (k.rar ? ' · ' + esc(k.rar) : '') + '</small>'
     + '<div class="pkpreis">' + (p != null ? euroH(p) : 'Kein Preis') + '<small>pro Karte · Cardmarket Trend' + (k.n > 1 && p ? ' · zusammen ' + euro(p * k.n) : '') + '</small></div>'
     + '<div class="pkvar">' + ['n', 'r', 'h'].map(function (v) { return '<button type="button" data-v="' + v + '"' + (k.v === v ? ' class="an"' : '') + '>' + pkVariante(v) + '</button>'; }).join('') + '</div>'
     + '<div class="pkzahl"><button type="button" id="pkMinus">−</button><span>' + k.n + '×</span><button type="button" id="pkPlus">+</button></div>'
