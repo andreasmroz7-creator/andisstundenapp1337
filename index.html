@@ -849,7 +849,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '4.90';
+var VERSION = '4.91';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -4751,7 +4751,7 @@ function pkAuswerten(c, w, h) {
 function pkCamTreffer(k) {
   var p = pkPreis(k), S = pkSets().filter(function (e) { return e.id === (k.set && k.set.id); })[0];
   $('pkCamInfo').textContent = 'Gespeichert – nächste Karte in den Rahmen halten';
-  $('pkCamErg').innerHTML = '<div class="pktreffer"><img alt="" src="' + pkBildUrl(k.bild, 'low.webp') + '"><div><b>' + esc(k.name) + '</b><small>' + esc(k.set && k.set.name || '') + ' · ' + esc(k.nr) + (k.set && k.set.off ? '/' + k.set.off : '') + (k.n > 1 ? ' · jetzt ' + k.n + '×' : '') + '</small>'
+  $('pkCamErg').innerHTML = '<div class="pktreffer"><img alt="" src="' + pkKBild(k, 'low.webp') + '"><div><b>' + esc(k.name) + '</b><small>' + esc(k.set && k.set.name || '') + ' · ' + esc(k.nr) + (k.set && k.set.off ? '/' + k.set.off : '') + (k.n > 1 ? ' · jetzt ' + k.n + '×' : '') + '</small>'
     + '<small>' + (S ? S.hab + (k.set.off ? ' von ' + k.set.off : '') + ' Karten im Set' : '') + '</small><span>' + (p != null ? euroH(p) : 'kein Preis') + '</span></div><button type="button" id="pkRueck">Rückgängig</button></div>';
   $('pkRueck').onclick = function () { pkAnzahl(k.id, -1); $('pkCamErg').innerHTML = ''; $('pkCamInfo').textContent = 'Zurückgenommen'; };
   try { navigator.vibrate && navigator.vibrate(30); } catch (x) {}
@@ -4787,7 +4787,9 @@ function pkVerlaufSvg(V) { var L = V.slice(-60), mn = Math.min.apply(null, L.map
 var PK_LEER = '<div class="pkleer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M3 12h6m6 0h6"/><circle cx="12" cy="12" r="3"/></svg>Kein Bild</div>';
 document.addEventListener('error', function (ev) { var t = ev.target; if (t && t.tagName === 'IMG' && t.closest && t.closest('.pkk,.pkdetail,.pktreffer') && !t.dataset.leer) { t.dataset.leer = 1; var d = document.createElement('div'); d.innerHTML = PK_LEER; var n = d.firstChild; if (t.closest('.pkdetail')) n.style.maxWidth = '260px', n.style.margin = '0 auto'; t.replaceWith(n); } }, true);
 function pkBildUrl(b, g) { return b ? esc(b) + '/' + g : 'data:,'; }
-function pkKachel(k) { var p = pkPreis(k); return '<button type="button" class="pkk" data-k="' + esc(k.id) + '"><img alt="" loading="lazy" src="' + pkBildUrl(k.bild, 'low.webp') + '">' + (k.n > 1 ? '<em>' + k.n + '×</em>' : '') + '<b>' + esc(k.name) + '</b><small>' + esc(k.nr) + (k.v !== 'n' ? ' · ' + (k.v === 'r' ? 'Reverse' : 'Holo') : '') + '</small><span>' + (p != null ? euroH(p) : '–') + '</span></button>'; }
+function pkKBild(k, g) { // (4.91, Andi 02.12.) eigenes Foto > offizielles TCGdex-Bild (der Mac trägt es in preise.json ein, sobald es da ist) > gespeichertes Bild
+  if (k.foto) return esc(k.foto); var m = pkMac && pkMac.karten && pkMac.karten[k.id]; return pkBildUrl((m && m.b) || k.bild, g); }
+function pkKachel(k) { var p = pkPreis(k); return '<button type="button" class="pkk" data-k="' + esc(k.id) + '"><img alt="" loading="lazy" src="' + pkKBild(k, 'low.webp') + '">' + (k.n > 1 ? '<em>' + k.n + '×</em>' : '') + '<b>' + esc(k.name) + '</b><small>' + esc(k.nr) + (k.v !== 'n' ? ' · ' + (k.v === 'r' ? 'Reverse' : 'Holo') : '') + '</small><span>' + (p != null ? euroH(p) : '–') + '</span></button>'; }
 function pkKachelnAn(K) { [].forEach.call(K.querySelectorAll('.pkk'), function (el) { el.onclick = function () { pkKarteZeigen(el.dataset.k); }; }); }
 function pk2(titel) { $('pk2Titel').textContent = titel; $('blattPk2').classList.add('offen'); var K = $('pk2Koerper'); K.scrollTop = 0; return K; }
 function pkSetZeigen(id) {
@@ -4799,11 +4801,15 @@ function pkSetZeigen(id) {
 }
 function pkKarteZeigen(id) {
   var k = pkD.karten.filter(function (x) { return x.id === id; })[0]; if (!k) return; var K = pk2(k.name), p = pkPreis(k);
-  K.innerHTML = '<div class="pkdetail"><img alt="" src="' + pkBildUrl(k.bild, 'high.webp') + '"><b>' + esc(k.name) + '</b><small>' + esc(k.set && k.set.name || '') + ' · ' + esc(k.nr) + (k.set && k.set.off ? '/' + k.set.off : '') + (k.rar ? ' · ' + esc(k.rar) : '') + '</small>'
+  K.innerHTML = '<div class="pkdetail"><img alt="" src="' + pkKBild(k, 'high.webp') + '"><b>' + esc(k.name) + '</b><small>' + esc(k.set && k.set.name || '') + ' · ' + esc(k.nr) + (k.set && k.set.off ? '/' + k.set.off : '') + (k.rar ? ' · ' + esc(k.rar) : '') + '</small>'
     + '<div class="pkpreis">' + (p != null ? euroH(p) : 'Kein Preis') + '<small>pro Karte · Cardmarket Trend' + (k.n > 1 && p ? ' · zusammen ' + euro(p * k.n) : '') + '</small></div>'
     + '<div class="pkvar">' + ['n', 'r', 'h'].map(function (v) { return '<button type="button" data-v="' + v + '"' + (k.v === v ? ' class="an"' : '') + '>' + pkVariante(v) + '</button>'; }).join('') + '</div>'
     + '<div class="pkzahl"><button type="button" id="pkMinus">−</button><span>' + k.n + '×</span><button type="button" id="pkPlus">+</button></div>'
+    + '<div class="pksfoto" style="justify-content:center;margin:14px 0 4px"><button type="button" id="pkKfb">' + (k.foto ? 'Foto ändern' : 'Eigenes Foto wählen') + '</button>' + (k.foto ? '<button type="button" id="pkKfw" style="color:var(--rot)">Foto entfernen</button>' : '') + '</div><input type="file" id="pkKfi" accept="image/*" style="display:none">'
     + '<a class="pklink2" target="_blank" rel="noopener" href="https://www.cardmarket.com/de/Pokemon/Products/Search?searchString=' + encodeURIComponent(k.name + ' ' + (k.set && k.set.name || '')) + '">Auf Cardmarket ansehen</a></div>';
+  $('pkKfb').onclick = function () { $('pkKfi').click(); };
+  $('pkKfi').onchange = function () { var f = this.files && this.files[0]; this.value = ''; if (f) pkFotoKlein(f, function (u) { k.foto = u; k.geaendert = Date.now(); pkSichern(); pkSyncBald(); toast('Foto gespeichert'); pkKarteZeigen(k.id); }); };
+  if ($('pkKfw')) $('pkKfw').onclick = function () { delete k.foto; k.geaendert = Date.now(); pkSichern(); pkSyncBald(); toast('Foto entfernt'); pkKarteZeigen(k.id); };
   $('pkMinus').onclick = function () { pkAnzahl(k.id, -1); if (k.n > 0) pkKarteZeigen(k.id); else { toast(k.name + ' entfernt'); (k.set && pkSets().some(function (e) { return e.id === k.set.id; })) ? pkSetZeigen(k.set.id) : (blattZu($('blattPk2')), pkZeichnen()); } };
   $('pkPlus').onclick = function () { pkAnzahl(k.id, 1); pkKarteZeigen(k.id); };
   [].forEach.call(K.querySelectorAll('.pkvar [data-v]'), function (b) { b.onclick = function () { var y = pkVarWechsel(k.id, b.dataset.v); if (y) pkKarteZeigen(y.id); }; });
