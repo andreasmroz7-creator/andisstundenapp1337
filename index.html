@@ -849,7 +849,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '4.93';
+var VERSION = '4.94';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -4774,7 +4774,8 @@ function pkZeichnen() {
   if (SL.length) h += '<div class="pksek">Sealed</div>' + SL.map(function (s) { return '<div class="pkseal" data-s="' + esc(s.id) + '">' + (s.bild ? '<img class="pksbild" alt="" loading="lazy" src="' + esc(s.bild) + '">' : PK_SLEER) + '<div class="pkstxt"><b>' + esc(s.name) + '</b><small>' + esc(s.typ || 'Sealed') + (s.n > 1 ? ' · ' + s.n + ' Stück' : '') + (s.kauf ? ' · gekauft für ' + euro(s.kauf) : '') + '</small></div><div class="pkw">' + (s.preis ? euroH(s.preis * s.n) : '<span class="pkohne">Preis fehlt</span>') + '</div></div>'; }).join('');
   var top = KA.filter(function (k) { return pkPreis(k); }).sort(function (a, b) { return pkPreis(b) - pkPreis(a); }).slice(0, 6);
   if (top.length) h += '<div class="pksek">Wertvollste Karten</div><div class="pkgrid">' + top.map(pkKachel).join('') + '</div>';
-  K.innerHTML = h;
+  if (K.__h === h && K.__f && K.firstChild === K.__f) return; /* (4.94, Andi 02.12.) nichts geändert: nicht neu aufbauen, sonst blinken die Bilder */
+  K.innerHTML = h; K.__h = h; K.__f = K.firstChild;
   $('pkScan').onclick = pkScanAuf; $('pkSuch').onclick = pkSucheZeigen; $('pkSealNeu').onclick = function () { pkSealForm(null); };
   [].forEach.call(K.querySelectorAll('.pkset'), function (el) { el.onclick = function () { pkSetZeigen(el.dataset.set); }; });
   [].forEach.call(K.querySelectorAll('.pkseal'), function (el) { el.onclick = function () { pkSealForm(el.dataset.s); }; });
