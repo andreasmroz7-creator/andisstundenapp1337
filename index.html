@@ -579,7 +579,7 @@ body.istoffline .sstand{color:#ff6b61}
 .pkverl{display:block;width:100%;height:40px;margin:10px 0 2px}
 .pkknoepfe{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:12px 0 6px}.pkknoepfe button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:13px 6px;border-radius:16px;border:1px solid var(--rand);background:#232323;color:var(--txt);font:inherit;font-size:13px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s}.pkknoepfe button:active{transform:scale(.97)}
 .pkknoepfe svg,.pkdetail svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.pkfehlt{opacity:.42;filter:grayscale(.85);cursor:default}.pkfsum{font-size:13.5px;color:var(--grau);line-height:1.5;margin:-2px 2px 10px}.pkfsum b{color:var(--txt)}.pksek{font-size:13px;color:var(--grau);font-weight:650;margin:18px 2px 8px;text-transform:uppercase;letter-spacing:.6px}
+.pksort{margin:4px 0 12px}.pkfehlt{opacity:.42;filter:grayscale(.85);cursor:default}.pkfsum{font-size:13.5px;color:var(--grau);line-height:1.5;margin:-2px 2px 10px}.pkfsum b{color:var(--txt)}.pksek{font-size:13px;color:var(--grau);font-weight:650;margin:18px 2px 8px;text-transform:uppercase;letter-spacing:.6px}
 .pkset,.pkseal{display:flex;align-items:center;gap:12px;padding:11px 12px;margin:0 0 8px;border-radius:16px;background:#232323;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s}.pkset:active,.pkseal:active{transform:scale(.98)}
 .pklogo{width:64px;height:30px;object-fit:contain;flex:none}.pkfaecher{position:relative;width:66px;height:50px;flex:none}.pkfaecher img,.pkfaecher .pkleer{position:absolute;top:2px;left:50%;width:32px;height:45px;aspect-ratio:auto;margin-left:-16px;object-fit:cover;border-radius:3px;box-shadow:0 3px 8px rgba(0,0,0,.5);font-size:0;gap:0}.pkfaecher .pkleer svg{display:none}.pkfaecher>:nth-child(1){transform:rotate(-14deg) translateX(-14px);z-index:1}.pkfaecher>:nth-child(2){transform:rotate(14deg) translateX(14px);z-index:2}.pkfaecher>:last-child{transform:none;z-index:3}.pksetm{flex:1;min-width:0}.pksetm b,.pkseal b{display:block;font-size:15px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pksetm small,.pkseal small{display:block;color:var(--grau);font-size:12.5px;margin-top:2px}
 .pkseal>div:first-child,.pkseal>.pkstxt{flex:1;min-width:0}.pksbild{width:54px;height:54px;object-fit:contain;border-radius:11px;flex:none;background:transparent}.pksleer{width:54px;height:54px;border-radius:11px;flex:none;background:#2c2c2c;display:flex;align-items:center;justify-content:center;color:#6e6e73}.pksleer svg{width:26px;height:26px}.pksfoto{display:flex;align-items:center;gap:12px;margin:4px 0 12px}.pksfoto img{width:92px;height:92px;object-fit:contain;border-radius:14px;background:transparent}.pksfoto .pksleer{width:92px;height:92px;border-radius:14px}.pksfoto button{padding:10px 14px;border-radius:12px;border:1px solid var(--rand);background:#232323;color:var(--txt);font:inherit;font-size:14px;font-weight:600}.pkw{font-weight:650;white-space:nowrap}.pkohne{color:#ff9f0a;font-size:13px;font-weight:600}
@@ -849,7 +849,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '4.97';
+var VERSION = '4.98';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -4796,11 +4796,17 @@ function pkKachelnAn(K) { [].forEach.call(K.querySelectorAll('.pkk'), function (
 function pk2(titel) { $('pk2Titel').textContent = titel; $('blattPk2').classList.add('offen'); var K = $('pk2Koerper'); K.scrollTop = 0; delete K.dataset.set; delete K.dataset.karte; return K; }
 function pkSetZeigen(id) {
   var e = pkSets().filter(function (x) { return x.id === id; })[0]; if (!e) { blattZu($('blattPk2')); pkZeichnen(); return; }
-  var K = pk2(e.set.name || id), L = e.karten.slice().sort(function (a, b) { return String(a.nr).localeCompare(String(b.nr), 'de', { numeric: true }); });
+  var K0s = $('pk2Koerper'), halt = K0s.dataset.set === id ? K0s.scrollTop : 0; /* (4.98) beim Umsortieren an der Stelle bleiben */
+  var srt = 'nr'; try { srt = localStorage.getItem('cockpit_pksort') || 'nr'; } catch (x) {}
+  var nrS = function (a, b) { return String(a.nr).localeCompare(String(b.nr), 'de', { numeric: true }); };
+  var sortier = function (L, pf) { return L.slice().sort(srt === 'preis' ? function (a, b) { var x = pf(a), y = pf(b); if (x == null && y == null) return nrS(a, b); if (x == null) return 1; if (y == null) return -1; return y - x || nrS(a, b); } : nrS); };
+  var K = pk2(e.set.name || id), L = sortier(e.karten, pkPreis);
   K.innerHTML = '<div class="pkkopf klein"><b>' + euroH(e.wert) + '</b><small>' + e.hab + (e.set.off ? ' von ' + e.set.off : '') + ' Karten · ' + L.reduce(function (a, x) { return a + x.n; }, 0) + ' Stück</small><div class="pkbalken"><i style="width:' + (e.set.off ? Math.min(100, e.hab / e.set.off * 100) : 0).toFixed(1) + '%"></i></div></div>'
+    + '<div class="seg pksort" id="pkSort"><button type="button" data-v="nr"' + (srt === 'nr' ? ' class="an"' : '') + '>Nummer</button><button type="button" data-v="preis"' + (srt === 'preis' ? ' class="an"' : '') + '>Preis</button></div>'
     + '<div class="pkgrid">' + L.map(pkKachel).join('') + '</div>'
     + '<div id="pkFehlBox"><div class="pksek">Fehlen noch</div><div class="pkfsum">Lade die Kartenliste des Sets …</div></div>';
-  pkKachelnAn(K); K.dataset.set = id; delete K.dataset.karte;
+  pkKachelnAn(K); K.dataset.set = id; delete K.dataset.karte; if (halt) K.scrollTop = halt;
+  $('pkSort').onclick = function () { try { localStorage.setItem('cockpit_pksort', srt === 'nr' ? 'preis' : 'nr'); } catch (x) {} pkSetZeigen(id); }; /* ein Tipp irgendwo auf den Schalter stellt um; gemerkt */
   var hab = {}; e.karten.forEach(function (k) { hab[k.cid] = 1; });
   pkFehlende(id, hab, function (Lall, voll, n) { /* (4.97, Andi 03.12.) „Was fehlt mir noch?“ */
     var box = $('pkFehlBox'); if (!box || K.dataset.set !== id) return;
@@ -4812,11 +4818,12 @@ function pkSetZeigen(id) {
     box.innerHTML = '<div class="pksek">Fehlen noch · ' + F.length + ' Karte' + (F.length === 1 ? '' : 'n') + '</div>'
       + '<div class="pkfsum">' + (off ? 'Haupt-Set (bis ' + off + '): <b>' + haupt + '</b> fehlen' + (extra ? ' · Extra-/Geheimkarten: <b>' + extra + '</b>' : '') + '<br>' : '')
       + (voll ? 'Alle fehlenden zusammen: ca. <b>' + euroH(sum) + '</b>' + (mitP < F.length ? ' (' + (F.length - mitP) + ' ohne Preis)' : '') : 'Preise werden geladen … ' + (n || 0) + ' von ' + F.length) + '</div>'
-      + '<div class="pkgrid">' + F.map(function (k) { return '<div class="pkk pkfehlt"><img alt="" loading="lazy" src="' + (k.img ? esc(k.img) : 'data:,') + '"><b>' + esc(k.name) + '</b><small>' + esc(k.nr) + (off ? '/' + off : '') + '</small><span>' + (k.p != null ? euroH(k.p) : '–') + '</span></div>'; }).join('') + '</div>';
+      + '<div class="pkgrid">' + sortier(F, function (k) { return k.p; }).map(function (k) { return '<div class="pkk pkfehlt"><img alt="" loading="lazy" src="' + (k.img ? esc(k.img) : 'data:,') + '"><b>' + esc(k.name) + '</b><small>' + esc(k.nr) + (off ? '/' + off : '') + '</small><span>' + (k.p != null ? euroH(k.p) : '–') + '</span></div>'; }).join('') + '</div>';
   });
 }
-var pkFehlLauf = {};
-function pkFehlende(id, hab, fertig) { // Kartenliste des Sets (TCGdex) + Preise der fehlenden Karten; 3 Tage zwischengespeichert
+var pkFehlLauf = {}, pkFehlCb = {};
+function pkFehlende(id, hab, fertig0) { // Kartenliste des Sets (TCGdex) + Preise der fehlenden Karten; 3 Tage zwischengespeichert
+  pkFehlCb[id] = fertig0; var fertig = function (a, b, c) { pkFehlCb[id](a, b, c); }; /* immer die neueste Ansicht bedienen (z. B. nach Umsortieren) */
   var key = 'cockpit_pkfehl_' + id, c = null; try { c = JSON.parse(localStorage.getItem(key) || 'null'); } catch (x) {}
   if (c && c.voll && Date.now() - c.t < 3 * 864e5) { fertig(c.l, true); return; }
   if (pkFehlLauf[id]) return; pkFehlLauf[id] = 1;
