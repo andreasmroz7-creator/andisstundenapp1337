@@ -849,7 +849,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '4.99';
+var VERSION = '5.00';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -1146,27 +1146,6 @@ function netto(brutto) {
 var REISE_ECHT_MIN = 180;
 function reiseEchtMin(x) { return (x.anreise ? REISE_ECHT_MIN : 0) + (x.abreise ? REISE_ECHT_MIN : 0); }
 function fahrtMonat(j, m) { var min = 0, bez = 0, tage = 0, reise = 0; monatsEintraege(j, m).forEach(function (x) { var r = R.berechne(x), rm = reiseEchtMin(x), f = (+x.fahrMin || 0) + (+x.fahrZw || 0) + rm; if (f) { min += f; tage++; } reise += rm; bez += (r.fahrt || 0) + (rm ? r.anreise || 0 : 0); }); return { min: min, bez: bez, tage: tage, reise: reise }; }
-// (4.99, Andi 03.12.) Unterwegs für die Firma: je Tag komplett von der Abfahrt frühs bis Ende Rückfahrt (Lücken dazwischen zählen mit).
-// Statt Ladenzeit, TL, Zwischenfahrt und bezahlter Fahrt zählt die ganze Spanne; Urlaub, Feiertag, Krank, Sonderzeit und An-/Abreise bleiben wie gehabt.
-function uhrMin(t) { var m = /(\d{1,2})[:.](\d{2})/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; }
-function unterwegsTag(x) {
-  var zs = []; (x.laeden || []).forEach(function (l) { if (!l.ausfall) (l.zeiten || []).forEach(function (z) { var a = uhrMin(z.von), b = uhrMin(z.bis); if (a != null && b != null) zs.push([a, b < a ? b + 1440 : b]); }); });
-  if (!zs.length) return null;
-  var ab = Math.min.apply(null, zs.map(function (z) { return z[0]; })), an = Math.max.apply(null, zs.map(function (z) { return z[1]; })), offen = false;
-  var h = uhrMin((x.hinZeit || '').split(/[–-]/)[0]); if (h != null && h <= ab) ab = h;
-  var zt = (x.zurZeit || '').split(/[–-]/), zr = uhrMin(zt[1]); if (zr != null) { if (zr < uhrMin(zt[0])) zr += 1440; if (zr >= an) an = zr; } else if (x.hinZeit) offen = true;
-  return { min: an - ab, offen: offen };
-}
-function unterwegsMonat(j, m) {
-  var std = 0, tage = 0, offen = 0;
-  monatsEintraege(j, m).forEach(function (x) {
-    var r = R.berechne(x), u = unterwegsTag(x), rm = reiseEchtMin(x), v = r.gesamt;
-    if (rm) v += rm / 60 - (r.anreise || 0);
-    if (u) { v += u.min / 60 - r.arbeit - (r.zwischen || 0) - (r.tl || 0) - (r.fahrt || 0); tage++; if (u.offen) offen++; }
-    std += v;
-  });
-  return { std: std, tage: tage, offen: offen };
-}
 function hm(min) { return Math.floor(min / 60) + ':' + ('0' + Math.round(min % 60)).slice(-2); }
 function kwVon(datum) { var d = new Date(datum + 'T12:00:00'), t = (d.getDay() + 6) % 7; d.setDate(d.getDate() - t + 3); var j = d.getFullYear(), e = new Date(j, 0, 4, 12); return j + '-' + (1 + Math.round(((d - e) / 864e5 - 3 + ((e.getDay() + 6) % 7)) / 7)); }
 function kwOrt(datum, ls) {
@@ -1217,8 +1196,7 @@ function zeichneEcht() {
   $('mlohn').innerHTML = sum ? '<div class="mgeld"><span>Brutto</span><i>=</i><span>' + euroH(sum * lohn) + '</span>' + (verpf ? '<span>Verpflegung</span><i>+</i><span>' + euroH(verpf) + '</span>' : '') + '<span class="nt">Netto</span><i class="nt">≈</i><span class="nt">' + euroH(netto(sum * lohn)) + '</span></div>' : '';
   var fm = fahrtMonat(ansicht.j, ansicht.m);
   $('mfahrt').textContent = fm.min ? '🚗 ' + hm(fm.min) + ' Std. im Auto · ' + z(fm.bez) + ' bezahlt' : '';
-  var um = unterwegsMonat(ansicht.j, ansicht.m);
-  $('mgesamt').innerHTML = um.tage ? '<div class="mitfahrt"><span>Unterwegs für die Firma<small>Abfahrt bis Rückkehr an ' + um.tage + (um.tage === 1 ? ' Tag' : ' Tagen') + ' · ' + z(Math.max(0, um.std - sum)) + ' Std. mehr als bezahlt' + (um.offen ? ' · Rückfahrt fehlt noch (' + um.offen + ')' : '') + '</small></span><b>' + z(um.std) + ' Std.</b></div>' : '';
+  $('mgesamt').innerHTML = fm.min ? '<div class="mitfahrt"><span>Stunden + ganze Fahrzeit<small>' + z(sum) + ' − ' + z(fm.bez) + ' bezahlte Fahrt + ' + hm(fm.min) + ' im Auto</small></span><b>' + z(sum - fm.bez + fm.min / 60) + ' Std.</b></div>' : '';
   $('mdetail').textContent = ''; // (2.52) „24 Tage“ weg
 }
 
