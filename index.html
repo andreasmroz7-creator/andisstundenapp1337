@@ -518,7 +518,7 @@ body.istoffline .sstand{color:#ff6b61}
 @keyframes ptrdreh{to{transform:rotate(360deg)}}
 .tlinks{display:flex;align-items:center;gap:12px;min-width:0}
 .monatzeile{display:flex;align-items:center;justify-content:center;gap:10px}
-.monatzeile .wh{color:var(--grau);opacity:.45;font-size:20px;line-height:1}
+.monatzeile .wh{color:var(--grau);opacity:.45;font-size:20px;line-height:1;cursor:pointer;padding:4px 8px;margin:-4px -8px;-webkit-user-select:none;user-select:none;transition:opacity .2s}.monatzeile .wh:hover{opacity:.9}
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translateX(-50%);background:rgba(37,37,37,.95);border:1px solid var(--rand);padding:10px 16px;border-radius:14px;z-index:20;font-size:14px;display:none;white-space:nowrap}
 /* (3.52) dunkler Einsatzplan wie im Dashboard-Cockpit */
 .htplanD .pgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
@@ -849,7 +849,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '5.00';
+var VERSION = '5.01';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -1685,6 +1685,18 @@ function geisterSpaeter(ms) { clearTimeout(geistTimer); geistTimer = setTimeout(
   // Finger ohne Blättern losgelassen: fingerDrauf zurücksetzen
   document.addEventListener('touchend', function (ev) { if (!an && !ev.touches.length) los(0); }, { passive: true });
   document.addEventListener('touchcancel', function () { if (!an) los(0); }, { passive: true });
+  // (5.01, Andi 03.12.) Am Mac gibt es kein Wischen: Pfeile ‹ › anklicken, Pfeiltasten oder mit zwei Fingern seitlich übers Trackpad – gleiche Blätter-Animation
+  function blaettern(vor) {
+    var st = $('start'); if (laeuft || wischAktiv || document.querySelector('.blatt.offen') || !(st.classList.contains('aus') || st.classList.contains('weg')) || $('suche').value.trim()) return;
+    if (!geist['1'] || geistFuer !== monatKey()) { clearTimeout(geistTimer); geisterBauen(); }
+    wischAktiv = true; ['-1', '1'].forEach(function (k) { if (geist[k]) geist[k].style.visibility = 'hidden'; }); v = vor ? -1 : 1; ende(vor ? -60 : 60);
+  }
+  window.monatBlaettern = blaettern;
+  [].forEach.call(document.querySelectorAll('.monatzeile .wh'), function (w, i) { w.setAttribute('role', 'button'); w.addEventListener('click', function (ev) { ev.stopPropagation(); blaettern(i === 1); }); });
+  document.addEventListener('keydown', function (ev) { if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight') return; var t = ev.target, tn = t && t.tagName; if (tn === 'INPUT' || tn === 'TEXTAREA' || tn === 'SELECT' || (t && t.isContentEditable)) return; blaettern(ev.key === 'ArrowRight'); });
+  var rad = 0, radT = 0, radSperre = 0;
+  document.addEventListener('wheel', function (ev) { if (Math.abs(ev.deltaX) <= Math.abs(ev.deltaY) * 1.5) return; var n = Date.now(); if (n < radSperre) return; if (n - radT > 250) rad = 0; radT = n; rad += ev.deltaX;
+    if (Math.abs(rad) > 90) { radSperre = n + 700; var r = rad; rad = 0; blaettern(r > 0); } }, { passive: true });
 })();
 // Suche über alle Monate
 function sucheZeichnen() {
