@@ -849,7 +849,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '5.01';
+var VERSION = '5.02';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -3155,10 +3155,22 @@ function depotLiveRechnen(stark) {
 // (3.93, Andi 27.11. 10:20: Mac aus → Aktien-Linien endeten um 06:34) Ist der Mac-Stand älter als 20 Min. und die Börse offen, holt die App die Tageslinie
 // der Aktien/ETFs selbst von Onvista (gettex, 5-Minuten-Kurse ab 6 Uhr) – nur als Ersatz, bis der Mac wieder liefert. Krypto kommt ohnehin von Binance.
 var kvErsatz = {}, kvErsatzT = {}, kvErsatzBusy = false;
-function kvAnwenden() { var K = daten.depotKurven && daten.depotKurven.k, n = 0; if (!K) return 0; Object.keys(kvErsatz).forEach(function (k) { var e = kvErsatz[k], o = K[k] && K[k]['1d']; if (!o || e.tag !== iso2(new Date())) return; if (!o.t1 || o.t1 < e.t1 - 60) { var x = {}; Object.keys(o).forEach(function (z) { x[z] = o[z]; }); x.today = e.today; x.t0 = e.t0; x.t1 = e.t1; x.ersatz = true; K[k]['1d'] = x; n++; } }); return n; }
+function kvAnwenden() { var K = daten.depotKurven && daten.depotKurven.k, n = 0; if (!K) return 0; Object.keys(kvErsatz).forEach(function (k) { var e = kvErsatz[k], o = K[k] && K[k]['1d']; if (!o || e.tag !== iso2(new Date())) return; if (!o.t1 || o.t1 < e.t1 - 60) { var x = {}; Object.keys(o).forEach(function (z) { x[z] = o[z]; }); var h0_ = new Date(); h0_.setHours(0, 0, 0, 0);
+    if (!o.ersatz && o.t1 && o.t1 * 1000 < h0_.getTime() && o.today && o.today.length > 1) { x.prev = o.today; x.v0 = o.t0; x.v1 = o.t1; x.base = o.today[o.today.length - 1]; } /* (5.02, Andi 04.12.) Mac-Stand von gestern wird zum grauen Vortag */
+    x.today = e.today; x.t0 = e.t0; x.t1 = e.t1; x.ersatz = true; K[k]['1d'] = x; n++; } }); return n; }
+// (5.02, Andi 04.12.: Mac aus → alle Aktien/ETFs nur ein gerader Strich) Onvista sperrt die Kursverläufe (429 „Too many requests“), Kurse gehen weiter.
+// Ersatz: kurse.json (GitHub holt alle 30 Min. bei Yahoo) enthält jetzt auch den 5-Minuten-Verlauf von heute → in Euro umgerechnet wie der Live-Kurs.
+var kvOnvSperre = 0;
+function kvAusKJ() { var d = daten.depot, C = depotKJ && depotKJ.c, h6 = new Date(), tag = iso2(new Date()), n = 0; if (!d || !d.pos || !C) return 0; h6.setHours(HANDEL_AB, 0, 0, 0);
+  d.pos.forEach(function (p) { if (p.k !== 'wp' || !p.isin || !p.y_sym || !(p.y > 0) || !C[p.y_sym]) return; var c = C[p.y_sym], f = (p.p_y || p.p) / p.y, T = [], V = [];
+    if (!(f > 0) || !c[0] || !c[1]) return; c[0].forEach(function (t, i) { if (t * 1000 >= h6.getTime() && c[1][i] > 0) { T.push(t); V.push(Math.round(c[1][i] * f * 1e4) / 1e4); } });
+    var alt = kvErsatz[p.isin]; if (V.length >= 2 && (!alt || alt.tag !== tag || alt.quelle === 'yahoo' || alt.t1 < T[T.length - 1] - 600)) { kvErsatz[p.isin] = { tag: tag, today: V, t0: T[0], t1: T[T.length - 1], quelle: 'yahoo' }; n++; } });
+  return n; }
 function kurvenErsatz() {
   var d = daten.depot, K = daten.depotKurven && daten.depotKurven.k; if (!d || !d.stand || !K || kvErsatzBusy) return;
   if (!boerseOffen() || Date.now() - new Date(d.stand) < 20 * 60e3) return;
+  if (kvAusKJ() && kvAnwenden()) kvNeuZeichnen();
+  if (Date.now() < kvOnvSperre) return;
   var h6 = new Date(); h6.setHours(HANDEL_AB, 0, 0, 0); var tag = iso2(new Date()), morgen = new Date(); morgen.setDate(morgen.getDate() + 1);
   var L = Object.keys(K).filter(function (k) { return /^[A-Z]{2}[A-Z0-9]{9}\d$/.test(k) && K[k]['1d'] && Date.now() - (kvErsatzT[k] || 0) > 5 * 60e3; }).slice(0, 12);
   if (!L.length) { if (kvAnwenden()) kvNeuZeichnen(); return; } kvErsatzBusy = true;
@@ -3166,7 +3178,7 @@ function kurvenErsatz() {
     return onvTypHolen(isin).then(function (t) { if (!t) return;
       return fetch(ONV + t + '/ISIN:' + isin + '/quote?codeMarket=_TRO', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (q) {
         if (!q || !q.market || q.isoCurrency !== 'EUR') return; var O = ONV + t + '/ISIN:' + isin;
-        return fetch(O + '/simple_chart_history?chartType=PRICE&idNotation=' + q.market.idNotation + '&interval=PT5M&startDate=' + tag + '&endDate=' + iso2(morgen), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+        return fetch(O + '/simple_chart_history?chartType=PRICE&idNotation=' + q.market.idNotation + '&interval=PT5M&startDate=' + tag + '&endDate=' + iso2(morgen), { cache: 'no-store' }).then(function (r) { if (r.status === 429) kvOnvSperre = Date.now() + 30 * 60e3; return r.ok ? r.json() : null; }).then(function (j) {
           if (!j || !j.tick || !j.datetimeTick) return; var T = [], V = []; j.datetimeTick.forEach(function (ms, i) { if (ms >= h6.getTime() && j.tick[i] > 0) { T.push(Math.round(ms / 1000)); V.push(j.tick[i]); } });
           if (V.length >= 2) kvErsatz[isin] = { tag: tag, today: V, t0: T[0], t1: T[T.length - 1] }; }); }); }).catch(function () {}); }))
   .then(function () { kvErsatzBusy = false; if (kvAnwenden()) kvNeuZeichnen(); }, function () { kvErsatzBusy = false; });
