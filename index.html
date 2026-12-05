@@ -853,7 +853,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '5.06';
+var VERSION = '5.07';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -4598,7 +4598,10 @@ var PK_SP = 'de'; try { PK_SP = localStorage.getItem('cockpit_pksp') || 'de'; } 
 var PK_SPNAME = { de: 'DE', ja: 'JP', zh: 'CN' }, pkSetsLA = null;
 function pkBasis(sp) { return 'https://api.tcgdex.net/v2/' + (sp === 'ja' || sp === 'zh' ? 'ja' : 'de') + '/'; }
 function pkSpVonSet(id) { var m = /^(ja|zh):(.+)$/.exec(String(id || '')); return m ? { sp: m[1], id: m[2] } : { sp: 'de', id: String(id || '') }; }
-function pkHol(pfad, sp) { return fetch((sp && sp !== 'de' ? pkBasis(sp) : PK_API) + pfad, { cache: 'no-store' }).then(function (r) { if (r.status === 404) return null; if (!r.ok) throw r.status; return r.json(); }); }
+var pkBremse = 0; // (5.07) TCGdex antwortet nicht / bremst: 2 Minuten lang keine Hintergrund-Abfragen
+function pkHolRoh(url) { var ac = window.AbortController ? new AbortController() : null, t = setTimeout(function () { if (ac) ac.abort(); }, 9000);
+  return fetch(url, ac ? { signal: ac.signal } : {}).then(function (r) { clearTimeout(t); if (r.status === 429 || r.status >= 500) { pkBremse = Date.now(); throw r.status; } return r; }, function (e) { clearTimeout(t); pkBremse = Date.now(); throw e; }); }
+function pkHol(pfad, sp) { return pkHolRoh((sp && sp !== 'de' ? pkBasis(sp) : PK_API) + pfad).then(function (r) { if (r.status === 404) return null; if (!r.ok) throw r.status; return r.json(); }); }
 function pkSetListe() { // alle Sets (Name, Logo, offizielle Kartenzahl) – eine Woche gemerkt
   if (pkSetsL) return Promise.resolve(pkSetsL);
   try { var g = JSON.parse(localStorage.getItem('cockpit_pksets') || 'null'); if (g && Date.now() - g.t < 7 * 864e5) { pkSetsL = g.l; return Promise.resolve(pkSetsL); } } catch (x) {}
@@ -4643,7 +4646,7 @@ function pkJadeSet(jaSet) { try { var g = JSON.parse(localStorage.getItem('cockp
 function pkJadeMerken(jaSet, deSet) { try { var g = JSON.parse(localStorage.getItem('cockpit_pkjade') || '{}'); g[jaSet] = deSet; localStorage.setItem('cockpit_pkjade', JSON.stringify(g)); } catch (x) {} }
 function pkFp(c) { return (c.attacks || []).map(function (a) { return (a.cost || []).length + ':' + String(a.damage || '').replace(/\D/g, ''); }).join(',') + '|' + (c.retreat || 0); }
 function pkVielHol(ids, sp) { var out = [], i = 0; return new Promise(function (res) { if (!ids.length) return res(out); var lauf = 0, fertig = 0;
-  (function n() { while (lauf < 6 && i < ids.length) (function (id) { lauf++; pkHol('cards/' + encodeURIComponent(id), sp).then(function (c) { if (c) out.push(c); }).catch(function () {}).then(function () { lauf--; fertig++; if (fertig === ids.length) res(out); else n(); }); })(ids[i++]); })(); }); }
+  (function n() { while (lauf < 3 && i < ids.length) (function (id) { lauf++; pkHol('cards/' + encodeURIComponent(id), sp).then(function (c) { if (c) out.push(c); }).catch(function () {}).then(function () { lauf--; fertig++; if (fertig === ids.length) res(out); else n(); }); })(ids[i++]); })(); }); }
 function pkDeKandidaten(ja) { // Promise → { sicher, liste } (deutsche Karten, beste zuerst)
   var jaSet = ja.set && ja.set.id, ziel = pkJadeSet(jaSet), ill = String(ja.illustrator || '').toLowerCase().trim();
   var bewerten = function (L) { L.forEach(function (c) { c.__p = (String(c.illustrator || '').toLowerCase().trim() === ill && ill ? 2 : 0) + (c.set && c.set.id === ziel ? 3 : 0) + (/^(svp|mep|swshp|smp|xyp|bwp)$/.test(c.set && c.set.id) ? -1 : 0); });
@@ -4747,7 +4750,7 @@ function pkPreiseAuffrischen(liste, sofort) {
   return new Promise(function (res) { if (!L.length) return res(0);
     function weiter() { if (i >= L.length) return; var k = L[i++]; pkHol('cards/' + encodeURIComponent(k.pid || k.cid), k.pid ? 'ja' : k.sp).then(function (c) { var p = pkPreisAus(c, k.v); if (p != null) pkP[k.id] = { p: p, t: Date.now() }; }).catch(function () {}).then(function () {
       fertig++; if (fertig === L.length) { pkSichern(); res(L.length); } else weiter(); }); }
-    for (var n = 0; n < 4; n++) weiter(); });
+    if (Date.now() - pkBremse < 120000) return res(0); for (var n = 0; n < 2; n++) weiter(); });
 }
 // --- Erkennen: Kartennummer (z. B. 006/165) und Name per Texterkennung, dann TCGdex ---
 function pkNorm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, ''); }
@@ -4852,16 +4855,10 @@ function pkSKKarte(S, nr) { // Karte mit dieser Nummer im Set (004 = 4; Buchstab
   var e = S.k.filter(function (c) { return +String(c[0]).replace(/\D/g, '') === z && String(c[0]).replace(/\d/g, '').toUpperCase() === pre; })[0];
   return e ? { id: S.id + '-' + e[0], localId: e[0], name: e[1], image: e[2] || '', setName: S.name } : null;
 }
-var pkAbkP = null;
-function pkAbkMap() { // Set-Kürzel → Set (aktuelle Serien), einmal pro Woche aufgebaut
-  if (pkAbkP) return pkAbkP;
-  try { var g = JSON.parse(localStorage.getItem('cockpit_pkabk') || 'null'); if (g && Date.now() - g.t < 7 * 864e5) return (pkAbkP = Promise.resolve(g.m)); } catch (x) {}
-  pkAbkP = pkSetListe().then(function (L) { var ids = L.map(function (s) { return s.id; }).filter(function (id) { return /^(sv\d|me\d|30th|mep|svp)/.test(id); }), m = {}, i = 0;
-    return new Promise(function (res) { var lauf = 0, fertig = 0; if (!ids.length) return res(m);
-      (function n() { while (lauf < 4 && i < ids.length) (function (id) { lauf++; pkSetKarten(id).then(function (S) { if (S && S.abk) m[S.abk.toUpperCase()] = id; }).catch(function () {}).then(function () { lauf--; fertig++; if (fertig === ids.length) res(m); else n(); }); })(ids[i++]); })(); });
-  }).then(function (m) { try { localStorage.setItem('cockpit_pkabk', JSON.stringify({ t: Date.now(), m: m })); } catch (x) {} return m; });
-  pkAbkP.catch(function () { pkAbkP = null; }); return pkAbkP;
-}
+// (5.07) Set-Kürzel fest eingebaut (statt beim Öffnen des Scanners ~30 Sets bei TCGdex zu laden – das war zu viel auf einmal)
+var PK_ABK = { SVI: 'sv01', PAL: 'sv02', OBF: 'sv03', MEW: 'sv03.5', PAR: 'sv04', PAF: 'sv04.5', TEF: 'sv05', TWM: 'sv06', SFA: 'sv06.5', SCR: 'sv07', SSP: 'sv08', PRE: 'sv08.5', JTG: 'sv09', DRI: 'sv10', BLK: 'sv10.5b', WHT: 'sv10.5w',
+  MEG: 'me01', PFL: 'me02', ASC: 'me02.5', POR: 'me03', CRI: 'me04', PBL: 'me05', DLR: 'me06', '30C': '30th', MEP: 'mep', SVP: 'svp' };
+function pkAbkMap() { var m = {}; Object.keys(PK_ABK).forEach(function (k) { m[k] = PK_ABK[k]; }); try { var g = JSON.parse(localStorage.getItem('cockpit_pkabk2') || 'null'); if (g) Object.keys(g).forEach(function (k) { m[k] = g[k]; }); } catch (x) {} return Promise.resolve(m); }
 function pkCodes(t, ABK) { // Kürzel wie „ASC DE“, „POR DE“, „MEP DE“: groß geschrieben am Wortanfang (OCR liest auch „ASCne)“ oder „MEPDE)“); „Preiskarten“ zählt nicht
   var T = String(t || ''), out = [];
   Object.keys(ABK || {}).forEach(function (c) { var rx = new RegExp('(^|[^A-Za-z])' + c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')); if (rx.test(T) && out.indexOf(c) < 0) out.push(c); });
@@ -4912,7 +4909,7 @@ function pkSpSetzen(v) { PK_SP = v; try { localStorage.setItem('cockpit_pksp', v
 document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.pksp [data-v]'); if (b) pkSpSetzen(b.dataset.v); });
 function pkScanAuf() {
   pkSpZeigen(); var o = $('pkCam'); o.classList.add('offen'); $('pkCamInfo').innerHTML = PK_SP === 'de' ? 'Karte in den Rahmen halten und auslösen' : 'Karte in den Rahmen halten – die Nummer unten links (z. B. 006/103) muss gut lesbar sein'; $('pkCamErg').innerHTML = '';
-  pkOcr().catch(function () {}); pkSetListe().then(function () { return pkAbkMap(); }).catch(function () {}); // schon mal laden (Set-Kürzel einmal pro Woche)
+  pkOcr().catch(function () {}); pkSetListe().catch(function () {}); // schon mal laden
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('pkCamInfo').textContent = 'Kamera hier nicht verfügbar – „Foto“ nehmen'; return; }
   // (5.06, Andi 05.12.) feste Hauptkamera: die iPhone-„Rückkamera“ (Weitwinkel) statt der Dual/Triple-Kamera, die von selbst auf Makro (Ultraweitwinkel) umschaltet und dann unscharf ist
   var gemerkt = null; try { gemerkt = localStorage.getItem('cockpit_pkcam'); } catch (x) {}
@@ -4977,7 +4974,7 @@ function pkAuswerten(c, w, h) {
     var gel = String((r.text || [])[1] || '').replace(/\s+/g, ' ').trim().slice(0, 70);
     $('pkCamInfo').innerHTML = 'Nicht erkannt – Karte gerade, nah und ohne Spiegelung in den Rahmen halten (die Nummer unten links muss gut lesbar sein) oder <button type="button" class="pklink" id="pkCamSuch">' + (r.sp ? 'Nummer eintippen' : 'Namen eintippen') + '</button>' + '<br><small>Gelesen: ' + (gel ? esc(gel) : '– nichts –') + '</small>';
     $('pkCamSuch').onclick = function () { pkScanZu(); pkSucheZeigen(); };
-  }).catch(function () { pkCam.laeuft = false; $('pkCamInfo').textContent = 'Texterkennung konnte nicht laden – Internet prüfen und nochmal versuchen'; });
+  }).catch(function () { pkCam.laeuft = false; $('pkCamInfo').textContent = Date.now() - pkBremse < 20000 ? 'Die Karten-Datenbank (TCGdex) antwortet gerade nicht – in 1–2 Minuten nochmal versuchen' : 'Texterkennung konnte nicht laden – Internet prüfen und nochmal versuchen'; });
 }
 function pkCamTreffer(k) {
   var p = pkPreis(k), S = pkSets().filter(function (e) { return e.id === (k.set && k.set.id); })[0];
@@ -5066,13 +5063,13 @@ function pkFehlende(id, hab, fertig0) { // Kartenliste des Sets (TCGdex) + Preis
   if (c && c.voll && Date.now() - c.t < 3 * 864e5) { fertig(c.l, true); return; }
   if (pkFehlLauf[id]) return; pkFehlLauf[id] = 1;
   var spI = pkSpVonSet(id), BAS = spI.sp !== 'de' ? pkBasis(spI.sp) : PK_API; /* (5.04) JP/CN-Sets */
-  fetch(BAS + 'sets/' + encodeURIComponent(spI.id)).then(function (r) { return r.json(); }).then(function (S) {
+  pkHolRoh(BAS + 'sets/' + encodeURIComponent(spI.id)).then(function (r) { return r.json(); }).then(function (S) {
     var L = (S.cards || []).map(function (k) { return { id: k.id, nr: k.localId, name: k.name, img: k.image ? k.image + '/low.webp' : '', p: null }; });
     var Q = L.filter(function (k) { return !hab[k.id]; }), i = 0, n = 0, lauf = 0;
     fertig(L, !Q.length, 0);
     if (!Q.length) { delete pkFehlLauf[id]; return; }
-    (function next() { while (lauf < 6 && i < Q.length) (function (k) { lauf++;
-      fetch(BAS + 'cards/' + encodeURIComponent(k.id)).then(function (r) { return r.json(); }).then(function (cd) { k.p = pkPreisAus(cd, 'n'); }).catch(function () {}).then(function () {
+    (function next() { if (Date.now() - pkBremse < 120000) { delete pkFehlLauf[id]; fertig(L, false, n); return; } while (lauf < 2 && i < Q.length) (function (k) { lauf++;
+      pkHolRoh(BAS + 'cards/' + encodeURIComponent(k.id)).then(function (r) { return r.json(); }).then(function (cd) { k.p = pkPreisAus(cd, 'n'); }).catch(function () {}).then(function () {
         lauf--; n++; var ok = n === Q.length;
         if (ok || n % 12 === 0) fertig(L, ok, n);
         if (ok) { delete pkFehlLauf[id]; try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), l: L, voll: 1 })); } catch (x) {} } else next(); }); })(Q[i++]); })();
