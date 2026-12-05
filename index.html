@@ -615,6 +615,8 @@ body.istoffline .sstand{color:#ff6b61}
 @keyframes pkrein{from{opacity:0;transform:translateY(14px)}}
 .pkwahl{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}.pkwahl button{flex:0 0 92px;border:0;border-radius:10px;background:rgba(40,40,40,.92);color:#fff;padding:5px;font:inherit}.pkwahl img{width:100%;border-radius:6px}.pkwahl small{display:block;font-size:10.5px;line-height:1.25;margin-top:3px;max-height:40px;overflow:hidden}
 .pkdreh{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;vertical-align:-2px;margin-right:6px;animation:pkdr .8s linear infinite}@keyframes pkdr{to{transform:rotate(360deg)}}
+
+#pkCam .pksp{margin:0 auto 10px;max-width:340px}.pksp{margin-bottom:10px}
 </style>
 </head>
 <body style="background:#000;margin:0">
@@ -786,7 +788,7 @@ body.istoffline .sstand{color:#ff6b61}
 </div></div>
 <div id="pkCam"><video id="pkVideo" playsinline autoplay muted></video><div class="pkmaske"><div id="pkRahmen"><i></i><i></i><i></i><i></i></div></div>
   <button type="button" class="kugel pkcamzu" id="pkCamZu" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-  <div class="pkcamunten"><div id="pkCamInfo"></div><div id="pkCamErg"></div><div class="pkcamknoepfe"><label class="pkfotob">Foto<input type="file" id="pkFoto" accept="image/*" capture="environment"></label><button type="button" id="pkAus" aria-label="Auslösen"></button><button type="button" class="pkfotob" id="pkCamFertig">Fertig</button></div></div></div>
+  <div class="pkcamunten"><div class="seg pksp" id="pkSpWahl"><button type="button" data-v="de">Deutsch</button><button type="button" data-v="ja">Japanisch</button><button type="button" data-v="zh">Chinesisch</button></div><div id="pkCamInfo"></div><div id="pkCamErg"></div><div class="pkcamknoepfe"><label class="pkfotob">Foto<input type="file" id="pkFoto" accept="image/*" capture="environment"></label><button type="button" id="pkAus" aria-label="Auslösen"></button><button type="button" class="pkfotob" id="pkCamFertig">Fertig</button></div></div></div>
 <div class="blatt" id="blattLb" style="z-index:12"><div class="innen">
   <div class="titel"><div class="tlinks"><button class="kugel schliessen" data-zu="blattLb" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><b id="lbTitel">Abrechnung</b></div></div>
   <div class="koerper lbild" id="lbKoerper"></div>
@@ -849,7 +851,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '5.03';
+var VERSION = '5.04';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -4589,21 +4591,60 @@ function pkPreisAus(card, v) { // Cardmarket (EUR) aus der TCGdex-Karte: „-hol
   var p = v === 'r' ? (c['trend-holo'] || c['avg30-holo'] || c['avg-holo'] || c.trend || c.avg30) : (c.trend || c.avg30 || c.avg || c['trend-holo']);
   return p ? Math.round(p * 100) / 100 : null;
 }
-function pkHol(pfad) { return fetch(PK_API + pfad, { cache: 'no-store' }).then(function (r) { if (r.status === 404) return null; if (!r.ok) throw r.status; return r.json(); }); }
+// (5.04, Andi 05.12.) Japanische und chinesische Karten: Daten aus TCGdex „ja“ (die chinesischen 30-Jahre-Karten haben dieselben Nummern wie das japanische 30th CELEBRATION M6a).
+var PK_SP = 'de'; try { PK_SP = localStorage.getItem('cockpit_pksp') || 'de'; } catch (x) {}
+var PK_SPNAME = { de: 'DE', ja: 'JP', zh: 'CN' }, pkSetsLA = null;
+function pkBasis(sp) { return 'https://api.tcgdex.net/v2/' + (sp === 'ja' || sp === 'zh' ? 'ja' : 'de') + '/'; }
+function pkSpVonSet(id) { var m = /^(ja|zh):(.+)$/.exec(String(id || '')); return m ? { sp: m[1], id: m[2] } : { sp: 'de', id: String(id || '') }; }
+function pkHol(pfad, sp) { return fetch((sp && sp !== 'de' ? pkBasis(sp) : PK_API) + pfad, { cache: 'no-store' }).then(function (r) { if (r.status === 404) return null; if (!r.ok) throw r.status; return r.json(); }); }
 function pkSetListe() { // alle Sets (Name, Logo, offizielle Kartenzahl) – eine Woche gemerkt
   if (pkSetsL) return Promise.resolve(pkSetsL);
   try { var g = JSON.parse(localStorage.getItem('cockpit_pksets') || 'null'); if (g && Date.now() - g.t < 7 * 864e5) { pkSetsL = g.l; return Promise.resolve(pkSetsL); } } catch (x) {}
   return pkHol('sets').then(function (l) { pkSetsL = (l || []).map(function (s) { return { id: s.id, name: s.name, logo: s.logo || '', off: s.cardCount && s.cardCount.official, tot: s.cardCount && s.cardCount.total }; });
     try { localStorage.setItem('cockpit_pksets', JSON.stringify({ t: Date.now(), l: pkSetsL })); } catch (x) {} return pkSetsL; });
 }
+function pkSetListeA() { // japanische Sets (für JP und CN) – eine Woche gemerkt
+  if (pkSetsLA) return Promise.resolve(pkSetsLA);
+  try { var g = JSON.parse(localStorage.getItem('cockpit_pksets_ja') || 'null'); if (g && Date.now() - g.t < 7 * 864e5) { pkSetsLA = g.l; return Promise.resolve(pkSetsLA); } } catch (x) {}
+  return pkHol('sets', 'ja').then(function (l) { pkSetsLA = (l || []).map(function (s) { return { id: s.id, name: s.name, off: s.cardCount && s.cardCount.official, tot: s.cardCount && s.cardCount.total }; });
+    try { localStorage.setItem('cockpit_pksets_ja', JSON.stringify({ t: Date.now(), l: pkSetsLA })); } catch (x) {} return pkSetsLA; });
+}
+var PK_CODE_MAP = { '30THC': 'M6a', '30TH': 'M6a' }; // aufgedruckter Set-Code der chinesischen 30-Jahre-Karten → japanisches Set
+function pkErkennenA(txt, sp) { // JP/CN: nur Nummer (z. B. 006/103) und Set-Code (z. B. SV7, 30th C) unten links – der Name ist japanisch/chinesisch
+  var T = String(txt || ''), NL = pkNummern(T), roh = T.toUpperCase().replace(/\s+/g, ''), codes = [];
+  Object.keys(PK_CODE_MAP).forEach(function (c) { if (roh.indexOf(c) >= 0 && codes.indexOf(PK_CODE_MAP[c]) < 0) codes.push(PK_CODE_MAP[c]); });
+  (T.toUpperCase().match(/\b(?:SV|SM|S|M)\d{1,2}[A-Z]?\b/g) || []).forEach(function (c) { if (codes.indexOf(c) < 0) codes.push(c); });
+  if (!NL.length) return Promise.resolve({ sicher: false, karten: [] });
+  return pkSetListeA().then(function (S) {
+    var ids = [], ges = {}, sicher = false;
+    var dazu = function (s, N) { var l = String(N.nr).replace(/\D/g, ''), x = ('00' + (+l)).slice(-3), id = s.id + '-' + x; if (!ges[id]) { ges[id] = 1; ids.push(id); } };
+    NL.forEach(function (N) {
+      var mitCode = S.filter(function (s) { return codes.some(function (c) { return c.toUpperCase() === s.id.toUpperCase(); }) && (!s.tot || s.tot >= N.zahl); });
+      if (mitCode.length) { sicher = true; mitCode.forEach(function (s) { dazu(s, N); }); return; }
+      S.filter(function (s) { return pkZahlVarianten(N.von).indexOf(s.off) >= 0 && s.tot >= N.zahl; }).slice(-12).forEach(function (s) { dazu(s, N); }); });
+    return Promise.all(ids.slice(0, 24).map(function (id) { return pkHol('cards/' + encodeURIComponent(id), 'ja').catch(function () { return null; }); })).then(function (L) {
+      L = L.filter(Boolean).reverse(); /* neuere Sets zuerst */ return { sicher: sicher && L.length === 1, karten: L }; });
+  });
+}
+function pkDeName(card) { // deutscher Name über die Pokédex-Nummer (bei Trainer-/Energiekarten bleibt der japanische)
+  var dx = card && card.dexId && card.dexId[0]; if (!dx) return Promise.resolve(null);
+  var k = 'cockpit_pkdex_' + dx; try { var g = localStorage.getItem(k); if (g) return Promise.resolve(g); } catch (x) {}
+  return pkHol('cards?dexId=eq:' + dx + '&pagination:itemsPerPage=40').then(function (L) { var n = null; (L || []).forEach(function (c) { var b = String(c.name || '').replace(/[-\s]?(ex|EX|GX|V|VMAX|VSTAR|LEGENDE)$/, '').replace(/^(Mega-|Alola-|Galar-|Hisui-|Paldea-)/, ''); if (b && (!n || b.length < n.length)) n = b; });
+    if (n) try { localStorage.setItem(k, n); } catch (x) {} return n; }).catch(function () { return null; });
+}
+function pkNeuA(card, sp) { // JP/CN-Karte speichern: deutscher Name dazu, Sprache merken
+  return pkDeName(card).then(function (dn) { var nm = card.name; if (dn) { var z = String(card.name || '').match(/(ex|EX|GX|VMAX|VSTAR|V)$/); nm = (/^メガ/.test(card.name) ? 'Mega-' : '') + dn + (z ? '-' + z[1] : ''); }
+    return pkNeu(card, null, sp, nm); });
+}
 function pkStdVar(card) { var v = card.variants || {}; return v.normal !== false && (v.normal || !v.holo) ? 'n' : v.holo ? 'h' : 'r'; }
-function pkNeu(card, v) { // Karte in die Sammlung (gleiche Karte + Variante: Anzahl +1)
-  v = v || pkStdVar(card); var id = 'k:' + card.id + '|' + v, j = Date.now(), p = pkPreisAus(card, v);
+function pkNeu(card, v, sp, nm) { // Karte in die Sammlung (gleiche Karte + Variante: Anzahl +1); sp = 'ja'/'zh' für japanische/chinesische Karten (5.04)
+  v = v || pkStdVar(card); sp = sp && sp !== 'de' ? sp : ''; var id = 'k:' + (sp ? sp + ':' : '') + card.id + '|' + v, j = Date.now(), p = pkPreisAus(card, v);
   var x = pkD.karten.filter(function (k) { return k.id === id; })[0];
   if (x && !pkWeg(x)) { x.n = (x.n || 0) + 1; x.geaendert = j; }
   else { if (x) pkD.karten = pkD.karten.filter(function (k) { return k.id !== id; });
-    var s = card.set || {}; x = { id: id, cid: card.id, v: v, n: 1, name: card.name, nr: card.localId, rar: card.rarity || '', bild: card.image || '',
-      set: { id: s.id, name: s.name, off: s.cardCount && s.cardCount.official, logo: s.logo || '' }, erstellt: j, geaendert: j }; pkD.karten.push(x); }
+    var s = card.set || {}; x = { id: id, cid: card.id, v: v, n: 1, name: nm || card.name, nr: card.localId, rar: card.rarity || '', bild: card.image || '',
+      set: { id: (sp ? sp + ':' : '') + s.id, name: s.name + (sp ? ' (' + PK_SPNAME[sp] + ')' : ''), off: s.cardCount && s.cardCount.official, logo: s.logo || '' }, erstellt: j, geaendert: j };
+    if (sp) { x.sp = sp; x.orig = card.name; } pkD.karten.push(x); }
   if (p != null) { x.preis = p; pkP[id] = { p: p, t: j }; }
   pkSichern(); pkSyncBald(); return x;
 }
@@ -4642,7 +4683,7 @@ function pkPreiseAuffrischen(liste, sofort) {
   var L = (liste || pkKarten()).filter(function (k) { var a = pkP[k.id], b = pkMac && pkMac.karten && pkMac.karten[k.id], t = Math.max(a && a.t || 0, b && b.t || 0); return sofort || Date.now() - t > 12 * 36e5; });
   var i = 0, fertig = 0;
   return new Promise(function (res) { if (!L.length) return res(0);
-    function weiter() { if (i >= L.length) return; var k = L[i++]; pkHol('cards/' + encodeURIComponent(k.cid)).then(function (c) { var p = pkPreisAus(c, k.v); if (p != null) pkP[k.id] = { p: p, t: Date.now() }; }).catch(function () {}).then(function () {
+    function weiter() { if (i >= L.length) return; var k = L[i++]; pkHol('cards/' + encodeURIComponent(k.cid), k.sp).then(function (c) { var p = pkPreisAus(c, k.v); if (p != null) pkP[k.id] = { p: p, t: Date.now() }; }).catch(function () {}).then(function () {
       fertig++; if (fertig === L.length) { pkSichern(); res(L.length); } else weiter(); }); }
     for (var n = 0; n < 4; n++) weiter(); });
 }
@@ -4733,8 +4774,12 @@ function pkLesen(quelle, w, h) { // Karte im Rahmen: oben Name, unten Nummer
 }
 // --- Kamera ---
 var pkCam = { strom: null, laeuft: false, zuletzt: null };
+function pkSpZeigen() { [].forEach.call(document.querySelectorAll('.pksp [data-v]'), function (b) { b.classList.toggle('an', b.dataset.v === PK_SP); }); }
+function pkSpSetzen(v) { PK_SP = v; try { localStorage.setItem('cockpit_pksp', v); } catch (x) {} pkSpZeigen(); if (v !== 'de') pkSetListeA().catch(function () {});
+  if ($('pkCamInfo') && $('pkCam').classList.contains('offen') && !pkCam.laeuft) $('pkCamInfo').innerHTML = v === 'de' ? 'Karte in den Rahmen halten und auslösen' : 'Karte in den Rahmen halten – die Nummer unten links (z. B. 006/103) muss gut lesbar sein'; }
+document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.pksp [data-v]'); if (b) pkSpSetzen(b.dataset.v); });
 function pkScanAuf() {
-  var o = $('pkCam'); o.classList.add('offen'); $('pkCamInfo').innerHTML = 'Karte in den Rahmen halten und auslösen'; $('pkCamErg').innerHTML = '';
+  pkSpZeigen(); var o = $('pkCam'); o.classList.add('offen'); $('pkCamInfo').innerHTML = PK_SP === 'de' ? 'Karte in den Rahmen halten und auslösen' : 'Karte in den Rahmen halten – die Nummer unten links (z. B. 006/103) muss gut lesbar sein'; $('pkCamErg').innerHTML = '';
   pkOcr().catch(function () {}); pkSetListe().catch(function () {}); // schon mal laden
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('pkCamInfo').textContent = 'Kamera hier nicht verfügbar – „Foto“ nehmen'; return; }
   navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false }).then(function (s) {
@@ -4759,17 +4804,23 @@ function pkFotoGewaehlt(file) {
     c.getContext('2d').drawImage(img, (w - kw) / 2, (h - kh) / 2, kw, kh, 0, 0, c.width, c.height); URL.revokeObjectURL(img.src); pkAuswerten(c, c.width, c.height); };
   img.src = URL.createObjectURL(file);
 }
+function pkLesenUnten(quelle, w, h) { // (5.04) JP/CN: nur die Zeile unten (Set-Code + Nummer)
+  return pkOcr().then(function (W) { var a = pkStreifen(quelle, 0, h * .86, w, h * .14, Math.max(1, 1400 / w), true), b = pkStreifen(quelle, 0, h * .86, w, h * .14, Math.max(1, 1400 / w), false);
+    return W.recognize(a).then(function (r1) { return W.recognize(b).then(function (r2) { return ['', (r1.data.text || '') + '\n' + (r2.data.text || '')]; }); }); });
+}
 function pkAuswerten(c, w, h) {
   pkCam.laeuft = true; $('pkCamInfo').innerHTML = '<span class="pkdreh"></span> Erkenne die Karte …'; $('pkCamErg').innerHTML = '';
-  pkLesen(c, w, h).then(function (t) { return pkErkennen(t[0], t[1]).then(function (r) { r.text = t; return r; }); }).then(function (r) {
+  var sp = PK_SP;
+  (sp !== 'de' ? pkLesenUnten(c, w, h).then(function (t) { return pkErkennenA(t[1], sp).then(function (r) { r.text = t; r.sp = sp; return r; }); })
+    : pkLesen(c, w, h).then(function (t) { return pkErkennen(t[0], t[1]).then(function (r) { r.text = t; return r; }); })).then(function (r) {
     pkCam.laeuft = false;
-    if (r.sicher) { var k = pkNeu(r.karten[0]); pkCamTreffer(k); return; }
+    if (r.sicher) { if (r.sp) { pkNeuA(r.karten[0], r.sp).then(pkCamTreffer); return; } var k = pkNeu(r.karten[0]); pkCamTreffer(k); return; }
     if (r.karten.length) { $('pkCamInfo').textContent = 'Welche ist es? Antippen zum Speichern'; $('pkCamErg').innerHTML = '<div class="pkwahl">' + r.karten.slice(0, 12).map(function (c, i) {
       return '<button type="button" data-i="' + i + '"><img alt="" src="' + pkBildUrl(c.image, 'low.webp') + '"><small>' + esc(c.name) + (c.set ? ' · ' + esc(c.set.name) : '') + ' · ' + esc(c.localId) + '</small></button>'; }).join('') + '</div>';
       [].forEach.call($('pkCamErg').querySelectorAll('[data-i]'), function (b) { b.onclick = function () { var c0 = r.karten[+b.dataset.i];
-        (c0.set ? Promise.resolve(c0) : pkHol('cards/' + encodeURIComponent(c0.id))).then(function (c1) { pkCamTreffer(pkNeu(c1)); }).catch(function () { toast('Karte konnte nicht geladen werden'); }); }; });
+        (c0.set ? Promise.resolve(c0) : pkHol('cards/' + encodeURIComponent(c0.id), r.sp)).then(function (c1) { return r.sp ? pkNeuA(c1, r.sp) : pkNeu(c1); }).then(pkCamTreffer).catch(function () { toast('Karte konnte nicht geladen werden'); }); }; });
       return; }
-    $('pkCamInfo').innerHTML = 'Nicht erkannt – Karte gerade und hell in den Rahmen halten oder <button type="button" class="pklink" id="pkCamSuch">Namen eintippen</button>';
+    $('pkCamInfo').innerHTML = 'Nicht erkannt – Karte gerade und hell in den Rahmen halten (die Nummer unten links muss gut lesbar sein) oder <button type="button" class="pklink" id="pkCamSuch">' + (r.sp ? 'Nummer eintippen' : 'Namen eintippen') + '</button>';
     $('pkCamSuch').onclick = function () { pkScanZu(); pkSucheZeigen(); };
   }).catch(function () { pkCam.laeuft = false; $('pkCamInfo').textContent = 'Texterkennung konnte nicht laden – Internet prüfen und nochmal versuchen'; });
 }
@@ -4852,13 +4903,14 @@ function pkFehlende(id, hab, fertig0) { // Kartenliste des Sets (TCGdex) + Preis
   var key = 'cockpit_pkfehl_' + id, c = null; try { c = JSON.parse(localStorage.getItem(key) || 'null'); } catch (x) {}
   if (c && c.voll && Date.now() - c.t < 3 * 864e5) { fertig(c.l, true); return; }
   if (pkFehlLauf[id]) return; pkFehlLauf[id] = 1;
-  fetch(PK_API + 'sets/' + encodeURIComponent(id)).then(function (r) { return r.json(); }).then(function (S) {
+  var spI = pkSpVonSet(id), BAS = spI.sp !== 'de' ? pkBasis(spI.sp) : PK_API; /* (5.04) JP/CN-Sets */
+  fetch(BAS + 'sets/' + encodeURIComponent(spI.id)).then(function (r) { return r.json(); }).then(function (S) {
     var L = (S.cards || []).map(function (k) { return { id: k.id, nr: k.localId, name: k.name, img: k.image ? k.image + '/low.webp' : '', p: null }; });
     var Q = L.filter(function (k) { return !hab[k.id]; }), i = 0, n = 0, lauf = 0;
     fertig(L, !Q.length, 0);
     if (!Q.length) { delete pkFehlLauf[id]; return; }
     (function next() { while (lauf < 6 && i < Q.length) (function (k) { lauf++;
-      fetch(PK_API + 'cards/' + encodeURIComponent(k.id)).then(function (r) { return r.json(); }).then(function (cd) { k.p = pkPreisAus(cd, 'n'); }).catch(function () {}).then(function () {
+      fetch(BAS + 'cards/' + encodeURIComponent(k.id)).then(function (r) { return r.json(); }).then(function (cd) { k.p = pkPreisAus(cd, 'n'); }).catch(function () {}).then(function () {
         lauf--; n++; var ok = n === Q.length;
         if (ok || n % 12 === 0) fertig(L, ok, n);
         if (ok) { delete pkFehlLauf[id]; try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), l: L, voll: 1 })); } catch (x) {} } else next(); }); })(Q[i++]); })();
@@ -4884,13 +4936,15 @@ function pkKarteZeigen(id) {
 }
 function pkSucheZeigen() {
   var K = pk2('Karte suchen');
-  K.innerHTML = '<input id="pkQ" class="pkfeld" type="search" placeholder="Name, z. B. Glurak – oder 006/165" autocomplete="off"><p class="hinweis" id="pkQinfo">Name oder Kartennummer eingeben, dann die richtige Karte antippen.</p><div class="pkgrid" id="pkQerg"></div>';
+  K.innerHTML = '<div class="seg pksp"><button type="button" data-v="de">Deutsch</button><button type="button" data-v="ja">Japanisch</button><button type="button" data-v="zh">Chinesisch</button></div><input id="pkQ" class="pkfeld" type="search" placeholder="" autocomplete="off"><p class="hinweis" id="pkQinfo"></p><div class="pkgrid" id="pkQerg"></div>';
+  var hinw = function () { var a = PK_SP === 'de'; $('pkQ').placeholder = a ? 'Name, z. B. Glurak – oder 006/165' : 'Nummer unten links, z. B. 006/103 oder SV7 034/102'; if (!$('pkQ').value) $('pkQinfo').textContent = a ? 'Name oder Kartennummer eingeben, dann die richtige Karte antippen.' : 'Japanische/chinesische Karten: die Nummer unten links eintippen (Set-Code wie SV7 oder 30th C hilft), dann die richtige Karte antippen.'; };
+  pkSpZeigen(); hinw(); [].forEach.call(K.querySelectorAll('.pksp [data-v]'), function (b) { b.addEventListener('click', function () { setTimeout(function () { hinw(); if ($('pkQ').value.trim().length >= 2) $('pkQ').oninput(); }, 0); }); });
   var q = $('pkQ'), t = null, lauf = 0; try { q.focus(); } catch (x) {}
   q.oninput = function () { clearTimeout(t); t = setTimeout(function () { var n = ++lauf, s = q.value; if (s.trim().length < 2) { $('pkQerg').innerHTML = ''; return; } $('pkQinfo').textContent = 'Suche …';
-    pkSuche(s).then(function (L) { if (n !== lauf) return; $('pkQinfo').textContent = L.length ? L.length + ' Treffer – antippen zum Speichern' : 'Nichts gefunden';
+    var spS = PK_SP; (spS !== 'de' ? pkErkennenA(s, spS).then(function (r) { return r.karten; }) : pkSuche(s)).then(function (L) { if (n !== lauf) return; $('pkQinfo').textContent = L.length ? L.length + ' Treffer – antippen zum Speichern' : 'Nichts gefunden';
       $('pkQerg').innerHTML = L.map(function (c, i) { return '<button type="button" class="pkk" data-i="' + i + '"><img alt="" loading="lazy" src="' + pkBildUrl(c.image, 'low.webp') + '"><b>' + esc(c.name) + '</b><small>' + esc(c.localId) + ' · ' + esc(c.set ? c.set.name : pkSetVonId(c.id)) + '</small></button>'; }).join('');
       [].forEach.call($('pkQerg').querySelectorAll('[data-i]'), function (b) { b.onclick = function () { var c0 = L[+b.dataset.i]; b.classList.add('laedt');
-        (c0.set && c0.pricing !== undefined ? Promise.resolve(c0) : pkHol('cards/' + encodeURIComponent(c0.id))).then(function (c1) { var k = pkNeu(c1); toast(k.name + ' gespeichert (' + (k.set && k.set.name || '') + ')'); b.classList.remove('laedt'); b.classList.add('drin'); })
+        (c0.set && c0.pricing !== undefined ? Promise.resolve(c0) : pkHol('cards/' + encodeURIComponent(c0.id), spS)).then(function (c1) { return spS !== 'de' ? pkNeuA(c1, spS) : pkNeu(c1); }).then(function (k) { toast(k.name + ' gespeichert (' + (k.set && k.set.name || '') + ')'); b.classList.remove('laedt'); b.classList.add('drin'); })
           .catch(function () { b.classList.remove('laedt'); toast('Karte konnte nicht geladen werden'); }); }; });
     }).catch(function () { if (n === lauf) $('pkQinfo').textContent = 'Suche gerade nicht möglich – Internet prüfen'; }); }, 350); };
 }
