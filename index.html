@@ -853,7 +853,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '5.08';
+var VERSION = '5.09';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -4591,6 +4591,9 @@ function pkVariante(v) { return { n: 'Normal', r: 'Reverse Holo', h: 'Holo' }[v]
 function pkPreisAus(card, v) { // Cardmarket (EUR) aus der TCGdex-Karte: „-holo“ = Reverse-Holo-Preis
   var c = card && card.pricing && card.pricing.cardmarket; if (!c) return null;
   var p = v === 'r' ? (c['trend-holo'] || c['avg30-holo'] || c['avg-holo'] || c.trend || c.avg30) : (c.trend || c.avg30 || c.avg || c['trend-holo']);
+  // (5.09, Andi 05.12.: Kwaks 13,40 € statt 0,02 €) Ausreißer-Verkäufe ziehen den Trend hoch: günstigstes Angebot und gestriger Schnitt viel niedriger → gestrigen Schnitt nehmen
+  var lo = v === 'r' ? c['low-holo'] : c.low, a1 = v === 'r' ? c['avg1-holo'] : c.avg1;
+  if (p > 1 && lo > 0 && p > 30 * lo && a1 > 0 && a1 < p / 5) p = a1;
   return p ? Math.round(p * 100) / 100 : null;
 }
 // (5.04, Andi 05.12.) Japanische und chinesische Karten: Daten aus TCGdex „ja“ (die chinesischen 30-Jahre-Karten haben dieselben Nummern wie das japanische 30th CELEBRATION M6a).
@@ -4987,7 +4990,8 @@ function pkCamTreffer(k) {
 // --- Anzeige ---
 function pkZeigen() { $('blattPk').classList.add('offen'); pkZeichnen(); if (daten.einst.token) pkSync().then(function () { if ($('blattPk').classList.contains('offen')) pkZeichnen(); });
   pkPreiseAuffrischen().then(function (n) { if (n && $('blattPk').classList.contains('offen')) pkZeichnen(); });
-  setTimeout(function () { pkUmstellenA().then(function (n) { if (n && $('blattPk').classList.contains('offen')) pkZeichnen(); }); }, 2500); }
+  setTimeout(function () { pkUmstellenA().then(function (n) { if (n && $('blattPk').classList.contains('offen')) pkZeichnen(); }); }, 2500);
+  var fix = null; try { fix = localStorage.getItem('cockpit_pkpfix1'); } catch (x) {} if (!fix) setTimeout(function () { pkPreiseAuffrischen(null, true).then(function (n) { try { localStorage.setItem('cockpit_pkpfix1', '1'); } catch (x) {} if ($('blattPk').classList.contains('offen')) pkZeichnen(); }); }, 4000); /* (5.09) einmal alle Preise neu */ }
 function pkStandTxt() { var t = 0; pkKarten().forEach(function (k) { var a = pkP[k.id], b = pkMac && pkMac.karten && pkMac.karten[k.id]; t = Math.max(t, a && a.t || 0, b && b.t || 0); });
   return t ? 'Preise: Cardmarket (Trend) · Stand ' + new Date(t).toLocaleString('de-DE', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Preise: Cardmarket (Trend)'; }
 var pkTopN = 6; // (5.06, Andi 05.12.) wertvollste Karten: mit dem Pfeil nach unten mehr laden
