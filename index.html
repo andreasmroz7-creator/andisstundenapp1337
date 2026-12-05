@@ -849,7 +849,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '5.02';
+var VERSION = '5.03';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -4703,7 +4703,7 @@ function pkSuche(q, N) { // Name (und optional Nummer) → Kandidaten mit Bild
   if (!q && nr) return pkErkennen('', nr.nr + '/' + nr.gesamt).then(function (r) { return r.karten; });
   if (q.length < 2) return Promise.resolve([]);
   return pkHol('cards?name=like:' + encodeURIComponent(q) + '&pagination:itemsPerPage=60').then(function (L) {
-    L = (L || []).filter(function (c) { return c.image; }); if (nr) { var f = L.filter(function (c) { return +String(c.localId).replace(/\D/g, '') === nr.zahl; }); if (f.length) L = f; }
+    L = (L || []).slice().sort(function (a, b) { return (b.image ? 1 : 0) - (a.image ? 1 : 0); }); /* (5.03, Andi 05.12.) neue Promos (z. B. MEP 034/036) haben bei TCGdex noch kein Bild – trotzdem zeigen */ if (nr) { var f = L.filter(function (c) { return +String(c.localId).replace(/\D/g, '') === nr.zahl; }); if (f.length) L = f; }
     return L.slice(0, 40); });
 }
 // --- Texterkennung (Tesseract, wird beim ersten Scan einmal geladen, danach aus dem Zwischenspeicher) ---
@@ -4765,7 +4765,7 @@ function pkAuswerten(c, w, h) {
     pkCam.laeuft = false;
     if (r.sicher) { var k = pkNeu(r.karten[0]); pkCamTreffer(k); return; }
     if (r.karten.length) { $('pkCamInfo').textContent = 'Welche ist es? Antippen zum Speichern'; $('pkCamErg').innerHTML = '<div class="pkwahl">' + r.karten.slice(0, 12).map(function (c, i) {
-      return '<button type="button" data-i="' + i + '"><img alt="" src="' + esc(c.image) + '/low.webp"><small>' + esc(c.name) + (c.set ? ' · ' + esc(c.set.name) : '') + ' · ' + esc(c.localId) + '</small></button>'; }).join('') + '</div>';
+      return '<button type="button" data-i="' + i + '"><img alt="" src="' + pkBildUrl(c.image, 'low.webp') + '"><small>' + esc(c.name) + (c.set ? ' · ' + esc(c.set.name) : '') + ' · ' + esc(c.localId) + '</small></button>'; }).join('') + '</div>';
       [].forEach.call($('pkCamErg').querySelectorAll('[data-i]'), function (b) { b.onclick = function () { var c0 = r.karten[+b.dataset.i];
         (c0.set ? Promise.resolve(c0) : pkHol('cards/' + encodeURIComponent(c0.id))).then(function (c1) { pkCamTreffer(pkNeu(c1)); }).catch(function () { toast('Karte konnte nicht geladen werden'); }); }; });
       return; }
@@ -4812,7 +4812,8 @@ function pkVerlaufSvg(V) { var L = V.slice(-60), mn = Math.min.apply(null, L.map
 // (4.90, Andi 02.12.) Karten ohne Bild (z. B. Promos, TCGdex hat keins) bzw. Bild lädt nicht: Platzhalter statt „?“
 var PK_LEER = '<div class="pkleer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M3 12h6m6 0h6"/><circle cx="12" cy="12" r="3"/></svg>Kein Bild</div>';
 document.addEventListener('error', function (ev) { var t = ev.target; if (t && t.tagName === 'IMG' && t.closest && t.closest('.pkk,.pkdetail,.pktreffer,.pkfaecher') && !t.dataset.leer) { t.dataset.leer = 1; var d = document.createElement('div'); d.innerHTML = PK_LEER; var n = d.firstChild; if (t.closest('.pkdetail')) n.style.maxWidth = '260px', n.style.margin = '0 auto'; t.replaceWith(n); } }, true);
-function pkBildUrl(b, g) { return b ? esc(b) + '/' + g : 'data:,'; }
+function pkSetVonId(id) { var sid = String(id || '').replace(/-[^-]+$/, ''), S = (pkSetsL || []).filter(function (x) { return x.id === sid; })[0]; return S ? S.name.replace('MEP Black Star Promos', 'Promo (MEP)') : sid; } // (5.03) Set-Name in der Trefferliste
+function pkBildUrl(b, g) { return b ? esc(b) + '/' + g : 'data:,'; } // ohne Bild → Fehler-Ereignis → einheitlicher „Kein Bild“-Platzhalter (.pkleer)
 function pkKBild(k, g) { // (4.91, Andi 02.12.) eigenes Foto > offizielles TCGdex-Bild (der Mac trägt es in preise.json ein, sobald es da ist) > gespeichertes Bild
   if (k.foto) return esc(k.foto); var m = pkMac && pkMac.karten && pkMac.karten[k.id]; return pkBildUrl((m && m.b) || k.bild, g); }
 function pkKachel(k) { var p = pkPreis(k); return '<button type="button" class="pkk" data-k="' + esc(k.id) + '"><img alt="" loading="lazy" src="' + pkKBild(k, 'low.webp') + '">' + (k.n > 1 ? '<em>' + k.n + '×</em>' : '') + '<b>' + esc(k.name) + '</b><small>' + esc(k.nr) + (k.v !== 'n' ? ' · ' + (k.v === 'r' ? 'Reverse' : 'Holo') : '') + '</small><span>' + (p != null ? euroH(p) : '–') + '</span></button>'; }
@@ -4887,7 +4888,7 @@ function pkSucheZeigen() {
   var q = $('pkQ'), t = null, lauf = 0; try { q.focus(); } catch (x) {}
   q.oninput = function () { clearTimeout(t); t = setTimeout(function () { var n = ++lauf, s = q.value; if (s.trim().length < 2) { $('pkQerg').innerHTML = ''; return; } $('pkQinfo').textContent = 'Suche …';
     pkSuche(s).then(function (L) { if (n !== lauf) return; $('pkQinfo').textContent = L.length ? L.length + ' Treffer – antippen zum Speichern' : 'Nichts gefunden';
-      $('pkQerg').innerHTML = L.map(function (c, i) { return '<button type="button" class="pkk" data-i="' + i + '"><img alt="" loading="lazy" src="' + esc(c.image) + '/low.webp"><b>' + esc(c.name) + '</b><small>' + esc(c.localId) + (c.set ? ' · ' + esc(c.set.name) : '') + '</small></button>'; }).join('');
+      $('pkQerg').innerHTML = L.map(function (c, i) { return '<button type="button" class="pkk" data-i="' + i + '"><img alt="" loading="lazy" src="' + pkBildUrl(c.image, 'low.webp') + '"><b>' + esc(c.name) + '</b><small>' + esc(c.localId) + ' · ' + esc(c.set ? c.set.name : pkSetVonId(c.id)) + '</small></button>'; }).join('');
       [].forEach.call($('pkQerg').querySelectorAll('[data-i]'), function (b) { b.onclick = function () { var c0 = L[+b.dataset.i]; b.classList.add('laedt');
         (c0.set && c0.pricing !== undefined ? Promise.resolve(c0) : pkHol('cards/' + encodeURIComponent(c0.id))).then(function (c1) { var k = pkNeu(c1); toast(k.name + ' gespeichert (' + (k.set && k.set.name || '') + ')'); b.classList.remove('laedt'); b.classList.add('drin'); })
           .catch(function () { b.classList.remove('laedt'); toast('Karte konnte nicht geladen werden'); }); }; });
