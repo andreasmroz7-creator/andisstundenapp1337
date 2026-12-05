@@ -853,7 +853,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '5.07';
+var VERSION = '5.08';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -4857,7 +4857,7 @@ function pkSKKarte(S, nr) { // Karte mit dieser Nummer im Set (004 = 4; Buchstab
 }
 // (5.07) Set-Kürzel fest eingebaut (statt beim Öffnen des Scanners ~30 Sets bei TCGdex zu laden – das war zu viel auf einmal)
 var PK_ABK = { SVI: 'sv01', PAL: 'sv02', OBF: 'sv03', MEW: 'sv03.5', PAR: 'sv04', PAF: 'sv04.5', TEF: 'sv05', TWM: 'sv06', SFA: 'sv06.5', SCR: 'sv07', SSP: 'sv08', PRE: 'sv08.5', JTG: 'sv09', DRI: 'sv10', BLK: 'sv10.5b', WHT: 'sv10.5w',
-  MEG: 'me01', PFL: 'me02', ASC: 'me02.5', POR: 'me03', CRI: 'me04', PBL: 'me05', DLR: 'me06', '30C': '30th', MEP: 'mep', SVP: 'svp' };
+  MEG: 'me01', PFL: 'me02', ASC: 'me02.5', POR: 'me03', CRI: 'me04', PBL: 'me05', DLR: 'me06', '30C': '30th', MEP: 'mep', SVP: 'svp', MEE: 'mee', SVE: 'sve' };
 function pkAbkMap() { var m = {}; Object.keys(PK_ABK).forEach(function (k) { m[k] = PK_ABK[k]; }); try { var g = JSON.parse(localStorage.getItem('cockpit_pkabk2') || 'null'); if (g) Object.keys(g).forEach(function (k) { m[k] = g[k]; }); } catch (x) {} return Promise.resolve(m); }
 function pkCodes(t, ABK) { // Kürzel wie „ASC DE“, „POR DE“, „MEP DE“: groß geschrieben am Wortanfang (OCR liest auch „ASCne)“ oder „MEPDE)“); „Preiskarten“ zählt nicht
   var T = String(t || ''), out = [];
@@ -4874,7 +4874,7 @@ function pkErkennenSchnell(quelle, w, h) { // → { sicher, karten, text }
   return Promise.all([pkOcr(), pkSetListe(), pkAbkMap().catch(function () { return {}; })]).then(function (R) { var W = R[0], ABK = R[2] || {};
     var lies = function (bild) { return (W.setParameters ? W.setParameters({ tessedit_pageseg_mode: '11' }) : Promise.resolve()).catch(function () {}).then(function () { return W.recognize(bild); }).then(function (r) { return r.data.text || ''; }).catch(function () { return ''; }); };
     var unten = function (schwelle) { return pkStreifen(quelle, 0, h * .87, w * .62, h * .13, Math.max(1, 1600 / (w * .62)), schwelle); };
-    var nachCode = function () { var NL = pkNummern(T.unten), codes = pkCodes(T.unten, ABK), promo = /(MEP|SVP)\W*(?:DE)?\W*(\d{3})/.exec(T.unten);
+    var nachCode = function () { var NL = pkNummern(T.unten), codes = pkCodes(T.unten, ABK), promo = /(MEP|SVP|MEE|SVE)\W*(?:DE)?\W*(\d{3})/.exec(T.unten); /* Promos und Energien: nur Nummer, keine Gesamtzahl */
       if (promo && ABK[promo[1]]) { codes = [promo[1]]; NL = [{ nr: promo[2], zahl: +promo[2], von: 0, pre: '' }]; }
       if (!codes.length || !NL.length) return Promise.resolve(null);
       return Promise.all(codes.map(function (c) { return pkSetKarten(ABK[c]); })).then(function (SS) { var tr = [];
