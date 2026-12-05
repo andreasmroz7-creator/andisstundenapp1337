@@ -853,7 +853,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '5.09';
+var VERSION = '5.10';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -4676,7 +4676,7 @@ function pkNeuAmitDe(ja, de, sp) { // JP/CN-Karte als deutsche Karte speichern (
   var v = pkStdVar(ja), id = 'k:' + sp + ':' + de.id + '|' + v, j = Date.now(), p = pkPreisAus(ja, v), x = pkD.karten.filter(function (k) { return k.id === id; })[0];
   if (x && !pkWeg(x)) { x.n = (x.n || 0) + 1; x.geaendert = j; }
   else { if (x) pkD.karten = pkD.karten.filter(function (k) { return k.id !== id; }); var s = de.set || {};
-    x = { id: id, cid: de.id, pid: ja.id, sp: sp, v: v, n: 1, name: de.name, orig: ja.name, nr: de.localId, rar: de.rarity || '', bild: de.image || ja.image || '',
+    x = { id: id, cid: de.id, pid: ja.id, sp: sp, v: v, n: 1, name: de.name, orig: ja.name, nr: de.localId, rar: de.rarity || '', bild: de.image || ja.image || pkEB(de.name),
       set: { id: s.id, name: s.name, off: s.cardCount && s.cardCount.official, logo: s.logo || '' }, erstellt: j, geaendert: j }; pkD.karten.push(x); }
   if (p != null) { x.preis = p; pkP[id] = { p: p, t: j }; } pkSichern(); pkSyncBald(); return x;
 }
@@ -4710,7 +4710,7 @@ function pkNeu(card, v, sp, nm) { // Karte in die Sammlung (gleiche Karte + Vari
   var x = pkD.karten.filter(function (k) { return k.id === id; })[0];
   if (x && !pkWeg(x)) { x.n = (x.n || 0) + 1; x.geaendert = j; }
   else { if (x) pkD.karten = pkD.karten.filter(function (k) { return k.id !== id; });
-    var s = card.set || {}; x = { id: id, cid: card.id, v: v, n: 1, name: nm || card.name, nr: card.localId, rar: card.rarity || '', bild: card.image || '',
+    var s = card.set || {}; x = { id: id, cid: card.id, v: v, n: 1, name: nm || card.name, nr: card.localId, rar: card.rarity || '', bild: card.image || pkEB(nm || card.name),
       set: { id: (sp ? sp + ':' : '') + s.id, name: s.name + (sp ? ' (' + PK_SPNAME[sp] + ')' : ''), off: s.cardCount && s.cardCount.official, logo: s.logo || '' }, erstellt: j, geaendert: j };
     if (sp) { x.sp = sp; x.orig = card.name; } pkD.karten.push(x); }
   if (p != null) { x.preis = p; pkP[id] = { p: p, t: j }; }
@@ -4859,6 +4859,9 @@ function pkSKKarte(S, nr) { // Karte mit dieser Nummer im Set (004 = 4; Buchstab
   return e ? { id: S.id + '-' + e[0], localId: e[0], name: e[1], image: e[2] || '', setName: S.name } : null;
 }
 // (5.07) Set-Kürzel fest eingebaut (statt beim Öffnen des Scanners ~30 Sets bei TCGdex zu laden – das war zu viel auf einmal)
+var PK_EBILD = { Pflanze: 'SV2D/099', Feuer: 'SV3/141', Wasser: 'SV2P/099', Elektro: 'SV1V/108', Psycho: 'SV2a/210', Kampf: 'SV1S/108', Finsternis: 'SV4K/095', Metall: 'SV4M/095' };
+/* Basis-Energien haben bei TCGdex kein deutsches Bild: dann das Bild der japanischen Basis-Energie nehmen, damit wenigstens ein Bild da ist (05.12.) */
+function pkEB(n) { var m = /^(Pflanze|Feuer|Wasser|Elektro|Psycho|Kampf|Finsternis|Metall)-Energie$/.exec(n || ''); return m ? 'https://assets.tcgdex.net/ja/SV/' + PK_EBILD[m[1]] : ''; }
 var PK_ABK = { SVI: 'sv01', PAL: 'sv02', OBF: 'sv03', MEW: 'sv03.5', PAR: 'sv04', PAF: 'sv04.5', TEF: 'sv05', TWM: 'sv06', SFA: 'sv06.5', SCR: 'sv07', SSP: 'sv08', PRE: 'sv08.5', JTG: 'sv09', DRI: 'sv10', BLK: 'sv10.5b', WHT: 'sv10.5w',
   MEG: 'me01', PFL: 'me02', ASC: 'me02.5', POR: 'me03', CRI: 'me04', PBL: 'me05', DLR: 'me06', '30C': '30th', MEP: 'mep', SVP: 'svp', MEE: 'mee', SVE: 'sve' };
 function pkAbkMap() { var m = {}; Object.keys(PK_ABK).forEach(function (k) { m[k] = PK_ABK[k]; }); try { var g = JSON.parse(localStorage.getItem('cockpit_pkabk2') || 'null'); if (g) Object.keys(g).forEach(function (k) { m[k] = g[k]; }); } catch (x) {} return Promise.resolve(m); }
@@ -5029,7 +5032,7 @@ document.addEventListener('error', function (ev) { var t = ev.target; if (t && t
 function pkSetVonId(id) { var sid = String(id || '').replace(/-[^-]+$/, ''), S = (pkSetsL || []).filter(function (x) { return x.id === sid; })[0]; return S ? S.name.replace('MEP Black Star Promos', 'Promo (MEP)') : sid; } // (5.03) Set-Name in der Trefferliste
 function pkBildUrl(b, g) { return b ? esc(b) + '/' + g : 'data:,'; } // ohne Bild → Fehler-Ereignis → einheitlicher „Kein Bild“-Platzhalter (.pkleer)
 function pkKBild(k, g) { // (4.91, Andi 02.12.) eigenes Foto > offizielles TCGdex-Bild (der Mac trägt es in preise.json ein, sobald es da ist) > gespeichertes Bild
-  if (k.foto) return esc(k.foto); var m = pkMac && pkMac.karten && pkMac.karten[k.id]; return pkBildUrl((m && m.b) || k.bild, g); }
+  if (k.foto) return esc(k.foto); var m = pkMac && pkMac.karten && pkMac.karten[k.id]; return pkBildUrl((m && m.b) || k.bild || pkEB(k.name), g); }
 function pkKachel(k) { var p = pkPreis(k); return '<button type="button" class="pkk" data-k="' + esc(k.id) + '"><img alt="" loading="lazy" src="' + pkKBild(k, 'low.webp') + '">' + (k.n > 1 ? '<em>' + k.n + '×</em>' : '') + '<b>' + esc(k.name) + '</b><small>' + esc(k.nr) + (k.sp ? ' · ' + PK_SPNAME[k.sp] : '') + (k.v !== 'n' ? ' · ' + (k.v === 'r' ? 'Reverse' : 'Holo') : '') + '</small><span>' + (p != null ? euroH(p) : '–') + '</span></button>'; }
 function pkKachelnAn(K) { [].forEach.call(K.querySelectorAll('.pkk'), function (el) { el.onclick = function () { pkKarteZeigen(el.dataset.k); }; }); }
 function pk2(titel) { $('pk2Titel').textContent = titel; $('blattPk2').classList.add('offen'); var K = $('pk2Koerper'); K.scrollTop = 0; delete K.dataset.set; delete K.dataset.karte; return K; }
