@@ -853,7 +853,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '5.13';
+var VERSION = '5.14';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -3736,18 +3736,18 @@ document.addEventListener('click', function (ev) {
   try { localStorage.setItem('ht_modus', htDirekt('', null) ? 'tp' : 'hotel'); } catch (e) {}
   htZeichnen();
 }, true);
-var TP_ORT = ''; // (5.13) echter Treffpunkt in Reisewochen, wenn im Plan nur „Hotel“ steht – kommt, sobald Andi die Adresse nennt
 function htFahrZeile(f) { // (4.78, Andi 01.12. 11:23) nur kurz die Fahrzeit laut Apple Karten: 1. Laden vom Hotel, 2. Laden vom 1. Laden
   var x = (((daten.woche || {}).routen || {}).tage || {})[f.tag.datum]; if (!x) return '';
   var mz = function (r) { var mi = r.min; return mi < 60 ? mi + ' Min.' : Math.floor(mi / 60) + ' Std. ' + (mi % 60) + ' Min.'; };
   var q = function (r) { return r.q === 'apple' ? 'Apple Karten' : 'Route'; };
   // (4.82, Andi 01.12. 11:32) normal immer ab/bis Treffpunkt; nur wenn er „direkt vom Hotel“ sagt (x.direkt) ab/bis Hotel
   var h = '', di = htDirekt(f.tag.datum, x);
-  // (5.13, Andi 07.12. 12:28) Schalter bleibt: Bett = ab Hotel, Fahne = ab Treffpunkt (Hotel → Treffpunkt, dann Treffpunkt → Laden).
-  // Steht im Plan als Treffpunkt nur „Hotel“, kennt der Mac den echten Treffpunkt nicht und rechnete Unsinn (4 Std.). Dann bei der Fahne keine falschen Zahlen, sondern ein Hinweis.
-  if (!di && /^\s*\d{1,2}[:.]\d{2}\s*hotel\b/i.test(String(f.tag.tp || '')) && !TP_ORT) {
-    if (f.i === 0) h += '<small class="htfz">Treffpunkt-Adresse fehlt (im Plan steht nur „Hotel“) – Fahrzeit über das Bett-Symbol</small>';
+  // (5.14, Andi 07.12. 12:30) Steht im Plan „06:15 Hotel“, ist der Treffpunkt das Hotel aus der Reiseinfo: Hotel → Treffpunkt = 0,
+  // also bei Fahne und Bett dieselben Zeiten ab Hotel. (Vorher suchte der Mac „Hotel“ als eigenen Ort → falsche 4 Std.)
+  if (/^\s*\d{1,2}[:.]\d{2}\s*hotel\b/i.test(String(f.tag.tp || ''))) {
+    if (f.i === 0) { if (!di) h += '<small class="htfz">Treffpunkt ist das Hotel</small>'; if (x.fahrt_hotel) h += '<small class="htfz">' + q(x.fahrt_hotel) + ': ' + mz(x.fahrt_hotel) + '</small>'; }
     else { var zh = (x.zwischen || [])[f.i - 1]; if (zh) h += '<small class="htfz">' + q(zh) + ': ' + mz(zh) + '</small>'; }
+    if (f.i === f.n - 1 && x.rueck_hotel) h += '<small class="htfz">Zurück zum Hotel: ' + mz(x.rueck_hotel) + '</small>';
     return h;
   }
   if (f.i === 0) {
