@@ -853,7 +853,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '5.11';
+var VERSION = '5.12';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -3742,6 +3742,14 @@ function htFahrZeile(f) { // (4.78, Andi 01.12. 11:23) nur kurz die Fahrzeit lau
   var q = function (r) { return r.q === 'apple' ? 'Apple Karten' : 'Route'; };
   // (4.82, Andi 01.12. 11:32) normal immer ab/bis Treffpunkt; nur wenn er „direkt vom Hotel“ sagt (x.direkt) ab/bis Hotel
   var h = '', di = htDirekt(f.tag.datum, x);
+  // (5.12, Andi 07.12. 12:24) steht im Plan „06:15 Hotel“, IST der Treffpunkt das Hotel: nur die Hotel-Fahrzeiten zeigen.
+  // Vorher wurde „Hotel“ als eigener Ort gesucht → falsche 3–4 Std. bei „Treffpunkt“ (z. B. „Hotel → Treffpunkt: 4 Std. 18 Min.“). Fehlt die Hotel-Route (Abreisetag), lieber nichts als Unsinn.
+  if (/^\s*\d{1,2}[:.]\d{2}\s*hotel\b/i.test(String(f.tag.tp || ''))) {
+    if (f.i === 0) { if (x.fahrt_hotel) h += '<small class="htfz">' + q(x.fahrt_hotel) + ': ' + mz(x.fahrt_hotel) + '</small>'; }
+    else { var zh = (x.zwischen || [])[f.i - 1]; if (zh) h += '<small class="htfz">' + q(zh) + ': ' + mz(zh) + '</small>'; }
+    if (f.i === f.n - 1 && x.rueck_hotel) h += '<small class="htfz">Zurück zum Hotel: ' + mz(x.rueck_hotel) + '</small>';
+    return h;
+  }
   if (f.i === 0) {
     // (4.82, Andi 01.12. 11:34) Schalter Treffpunkt/Hotel; bei Treffpunkt oben kurz: Hotel → Treffpunkt
     if (!di && x.hotel_tp) h += '<small class="htfz">Hotel → Treffpunkt: ' + mz(x.hotel_tp) + '</small>';
