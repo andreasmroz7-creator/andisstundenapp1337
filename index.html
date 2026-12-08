@@ -853,7 +853,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '5.14';
+var VERSION = '5.15';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -4604,6 +4604,9 @@ function pkPreisAus(card, v) { // Cardmarket (EUR) aus der TCGdex-Karte: „-hol
   // (5.11, 05.12.: Kwaks erneut 13,40 €, günstigstes Angebot plötzlich 59,90 €) bei häufigen Karten reicht: gestriger Schnitt unter 1/20 des Trends
   var hf = /^(Häufig|Ungewöhnlich|Common|Uncommon)$/.test(card.rarity || '');
   if (p > 1 && a1 > 0 && a1 < p / 5 && ((lo > 0 && p > 30 * lo) || (hf && a1 < p / 20))) p = a1;
+  // (5.15, Andi 08.12.: Kwaks wieder 11,35 €, gestriger Schnitt 1 €) häufige Karten: Gegenprobe mit TCGplayer (USD); Cardmarket mehr als 10× so hoch → TCGplayer-Marktpreis (≈ € × 0,9)
+  var tg = card.pricing.tcgplayer, tq = tg && (v === 'r' ? tg['reverse-holofoil'] : (tg.normal || tg.holofoil)), tm = tq && tq.marketPrice;
+  if (hf && p > 1 && tm > 0 && p > 10 * tm) p = Math.max(0.01, tm * 0.9);
   return p ? Math.round(p * 100) / 100 : null;
 }
 // (5.04, Andi 05.12.) Japanische und chinesische Karten: Daten aus TCGdex „ja“ (die chinesischen 30-Jahre-Karten haben dieselben Nummern wie das japanische 30th CELEBRATION M6a).
