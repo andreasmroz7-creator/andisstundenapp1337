@@ -853,7 +853,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '5.15';
+var VERSION = '5.16';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -5132,6 +5132,11 @@ function pkSucheZeigen() {
 // (4.90, Andi 02.12.) Sealed mit Foto: Bild wird verkleinert (max. 480 px) direkt in der Sammlung gespeichert
 var PK_SLEER = '<div class="pksleer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></svg></div>';
 function pkFotoKlein(file, fertig) { var r = new FileReader(); r.onload = function () { var im = new Image(); im.onload = function () { var m = 480, f = Math.min(1, m / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * f); c.height = Math.round(im.height * f); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); fertig(c.toDataURL('image/jpeg', .72)); }; im.src = r.result; }; r.readAsDataURL(file); }
+function pkCmName(n) {
+  var T = [[/ultra[- ]?premium[- ]?kollektion/gi, 'Ultra Premium Collection'], [/premium[- ]?kollektion/gi, 'Premium Collection'], [/top[- ]?trainer[- ]?box/gi, 'Elite Trainer Box'], [/kollektion/gi, 'Collection'], [/booster[- ]?display|display/gi, 'Booster Box'], [/tin[- ]?box/gi, 'Tin'], [/\b30 jahre\b/gi, '30th Celebration'], [/\bnacht\b/gi, 'Night'], [/\btag\b/gi, 'Day']];
+  T.forEach(function (t) { n = n.replace(t[0], t[1]); });
+  return n.replace(/[:–—\-]/g, ' ').replace(/\s+/g, ' ').trim();
+}
 function pkSealForm(id) {
   var s = id ? pkD.sealed.filter(function (x) { return x.id === id; })[0] : null, K = pk2(s ? 'Sealed bearbeiten' : 'Box / Sealed hinzufügen');
   var fotoNeu = s ? s.bild || '' : '';
@@ -5145,7 +5150,8 @@ function pkSealForm(id) {
     $('pkSfb').onclick = function () { $('pkSfi').click(); }; if ($('pkSfw')) $('pkSfw').onclick = function () { fotoNeu = ''; fotoZ(); }; };
   fotoZ(); $('pkSfi').onchange = function () { var f = this.files && this.files[0]; if (f) pkFotoKlein(f, function (u) { fotoNeu = u; fotoZ(); }); this.value = ''; };
   var zahl = function (v) { v = String(v || '').replace(/\s|€/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'); return v && !isNaN(+v) ? Math.round(+v * 100) / 100 : null; };
-  $('pkScm').onclick = function () { var n = $('pkSn').value.trim(); window.open('https://www.cardmarket.com/de/Pokemon/Products/Search?searchString=' + encodeURIComponent(n || 'Pokemon'), '_blank'); };
+  // (5.16, Andi 11.12.: UPK Nacht „keine Ergebnisse“) Cardmarket führt Sealed-Produkte unter englischen Namen → deutsche Begriffe übersetzen, Satzzeichen weg
+  $('pkScm').onclick = function () { var n = pkCmName($('pkSn').value.trim()); window.open('https://www.cardmarket.com/de/Pokemon/Products/Search?searchString=' + encodeURIComponent(n || 'Pokemon'), '_blank'); };
   $('pkSok').onclick = function () { var n = $('pkSn').value.trim(); if (!n) { toast('Bitte einen Namen eintragen'); return; } var j = Date.now();
     var x = s || { id: 's' + j, erstellt: j }; x.name = n; x.typ = $('pkSt').value; x.n = Math.max(1, parseInt($('pkSa').value, 10) || 1); x.preis = zahl($('pkSp').value); x.kauf = zahl($('pkSk').value); if (fotoNeu) x.bild = fotoNeu; else delete x.bild; x.geaendert = j;
     if (!s) pkD.sealed.push(x); pkSichern(); pkSyncBald(); toast(s ? 'Gespeichert' : n + ' hinzugefügt'); blattZu($('blattPk2')); pkZeichnen(); };
