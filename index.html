@@ -853,7 +853,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '5.16';
+var VERSION = '5.17';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -4764,7 +4764,7 @@ function pkPreiseAuffrischen(liste, sofort) {
   var L = (liste || pkKarten()).filter(function (k) { var a = pkP[k.id], b = pkMac && pkMac.karten && pkMac.karten[k.id], t = Math.max(a && a.t || 0, b && b.t || 0); return sofort || Date.now() - t > 12 * 36e5; });
   var i = 0, fertig = 0;
   return new Promise(function (res) { if (!L.length) return res(0);
-    function weiter() { if (i >= L.length) return; var k = L[i++]; pkHol('cards/' + encodeURIComponent(k.pid || k.cid), k.pid ? 'ja' : k.sp).then(function (c) { var p = pkPreisAus(c, k.v); if (p != null) pkP[k.id] = { p: p, t: Date.now() }; }).catch(function () {}).then(function () {
+    function weiter() { if (i >= L.length) return; var k = L[i++]; pkHol('cards/' + encodeURIComponent(k.pid || k.cid), k.pid ? 'ja' : k.sp).then(function (c) { var p = pkPreisAus(c, k.v); if (p != null) pkP[k.id] = { p: p, t: Date.now() }; if (c && c.image && !k.foto && !/assets\.tcgdex\.net/.test(k.bild || '')) { k.bild = c.image; k.geaendert = Date.now(); pkSyncBald(); } }).catch(function () {}).then(function () {
       fertig++; if (fertig === L.length) { pkSichern(); res(L.length); } else weiter(); }); }
     if (Date.now() - pkBremse < 120000) return res(0); for (var n = 0; n < 2; n++) weiter(); });
 }
@@ -5043,7 +5043,7 @@ function pkVerlaufSvg(V) { var L = V.slice(-60), mn = Math.min.apply(null, L.map
 var PK_LEER = '<div class="pkleer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M3 12h6m6 0h6"/><circle cx="12" cy="12" r="3"/></svg>Kein Bild</div>';
 document.addEventListener('error', function (ev) { var t = ev.target; if (t && t.tagName === 'IMG' && t.closest && t.closest('.pkk,.pkdetail,.pktreffer,.pkfaecher') && !t.dataset.leer) { t.dataset.leer = 1; var d = document.createElement('div'); d.innerHTML = PK_LEER; var n = d.firstChild; if (t.closest('.pkdetail')) n.style.maxWidth = '260px', n.style.margin = '0 auto'; t.replaceWith(n); } }, true);
 function pkSetVonId(id) { var sid = String(id || '').replace(/-[^-]+$/, ''), S = (pkSetsL || []).filter(function (x) { return x.id === sid; })[0]; return S ? S.name.replace('MEP Black Star Promos', 'Promo (MEP)') : sid; } // (5.03) Set-Name in der Trefferliste
-function pkBildUrl(b, g) { return b ? esc(b) + '/' + g : 'data:,'; } // ohne Bild → Fehler-Ereignis → einheitlicher „Kein Bild“-Platzhalter (.pkleer)
+function pkBildUrl(b, g) { return b ? esc(b) + (/^data:|\.(jpe?g|png|webp|gif|avif)(\?|#|$)/i.test(b) ? '' : '/' + g) : 'data:,'; } // (5.17) fertige Bilddateien (z. B. aus dem Netz) nicht mit /low.webp verlängern // ohne Bild → Fehler-Ereignis → einheitlicher „Kein Bild“-Platzhalter (.pkleer)
 function pkKBild(k, g) { // (4.91, Andi 02.12.) eigenes Foto > offizielles TCGdex-Bild (der Mac trägt es in preise.json ein, sobald es da ist) > gespeichertes Bild
   if (k.foto) return esc(k.foto); var m = pkMac && pkMac.karten && pkMac.karten[k.id]; return pkBildUrl((m && m.b) || k.bild || pkEB(k.name), g); }
 function pkKachel(k) { var p = pkPreis(k); return '<button type="button" class="pkk" data-k="' + esc(k.id) + '"><img alt="" loading="lazy" src="' + pkKBild(k, 'low.webp') + '">' + (k.n > 1 ? '<em>' + k.n + '×</em>' : '') + '<b>' + esc(k.name) + '</b><small>' + esc(k.nr) + (k.sp ? ' · ' + PK_SPNAME[k.sp] : '') + (k.v !== 'n' ? ' · ' + (k.v === 'r' ? 'Reverse' : 'Holo') : '') + '</small><span>' + (p != null ? euroH(p) : '–') + '</span></button>'; }
