@@ -853,7 +853,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '5.18';
+var VERSION = '5.19';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -5078,10 +5078,12 @@ function pkSetZeigen(id) {
       + '<div class="pkgrid">' + sortier(F, function (k) { return k.p; }).map(function (k) { return '<div class="pkk pkfehlt"><img alt="" loading="lazy" src="' + (k.img ? esc(k.img) : 'data:,') + '"><b>' + esc(k.name) + '</b><small>' + esc(k.nr) + (off ? '/' + off : '') + '</small><span>' + (k.p != null ? euroH(k.p) : '–') + '</span></div>'; }).join('') + '</div>';
   });
 }
+// (5.19, Andi 11.12.: „bei Karten, die mir fehlen, will ich Bilder sehen“) TCGdex hat für manche Sets (z. B. Klassische Sammlung) keine Bilder → Bild von TCGplayer über die productId
+function pkTpBild(cd) { var t = cd && cd.pricing && cd.pricing.tcgplayer; if (!t) return ''; for (var x in t) if (t[x] && t[x].productId) return 'https://tcgplayer-cdn.tcgplayer.com/product/' + t[x].productId + '_in_400x400.jpg'; return ''; }
 var pkFehlLauf = {}, pkFehlCb = {};
 function pkFehlende(id, hab, fertig0) { // Kartenliste des Sets (TCGdex) + Preise der fehlenden Karten; 3 Tage zwischengespeichert
   pkFehlCb[id] = fertig0; var fertig = function (a, b, c) { pkFehlCb[id](a, b, c); }; /* immer die neueste Ansicht bedienen (z. B. nach Umsortieren) */
-  var key = 'cockpit_pkfehl_' + id, c = null; try { c = JSON.parse(localStorage.getItem(key) || 'null'); } catch (x) {}
+  var key = 'cockpit_pkfehl2_' + id, c = null; /* (5.19) neuer Schlüssel: alte Listen ohne Ersatzbilder verwerfen */ try { c = JSON.parse(localStorage.getItem(key) || 'null'); } catch (x) {}
   if (c && c.voll && Date.now() - c.t < 3 * 864e5) { fertig(c.l, true); return; }
   if (pkFehlLauf[id]) return; pkFehlLauf[id] = 1;
   var spI = pkSpVonSet(id), BAS = spI.sp !== 'de' ? pkBasis(spI.sp) : PK_API; /* (5.04) JP/CN-Sets */
@@ -5091,7 +5093,7 @@ function pkFehlende(id, hab, fertig0) { // Kartenliste des Sets (TCGdex) + Preis
     fertig(L, !Q.length, 0);
     if (!Q.length) { delete pkFehlLauf[id]; return; }
     (function next() { if (Date.now() - pkBremse < 120000) { delete pkFehlLauf[id]; fertig(L, false, n); return; } while (lauf < 2 && i < Q.length) (function (k) { lauf++;
-      pkHolRoh(BAS + 'cards/' + encodeURIComponent(k.id)).then(function (r) { return r.json(); }).then(function (cd) { k.p = pkPreisAus(cd, 'n'); }).catch(function () {}).then(function () {
+      pkHolRoh(BAS + 'cards/' + encodeURIComponent(k.id)).then(function (r) { return r.json(); }).then(function (cd) { k.p = pkPreisAus(cd, 'n'); if (!k.img) k.img = pkTpBild(cd); }).catch(function () {}).then(function () {
         lauf--; n++; var ok = n === Q.length;
         if (ok || n % 12 === 0) fertig(L, ok, n);
         if (ok) { delete pkFehlLauf[id]; try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), l: L, voll: 1 })); } catch (x) {} } else next(); }); })(Q[i++]); })();
