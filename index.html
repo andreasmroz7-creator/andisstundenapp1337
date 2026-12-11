@@ -853,7 +853,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '5.17';
+var VERSION = '5.18';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -4590,9 +4590,11 @@ function pkSumme() {
   pkSealed().forEach(function (x) { if (x.preis) s += x.preis * x.n; });
   return { karten: k, sealed: s, gesamt: k + s, n: n };
 }
+// (5.18, Andi 11.12.: Classic-Set zeigt gezogene Karten als „fehlt“) chinesische/japanische Karten tragen eine eigene Nummer (z. B. M6a-142); für den Abgleich mit der deutschen Setliste zählt die passende deutsche Karte: Feld „de“ oder das deutsche TCGdex-Bild
+function pkDeId(k) { if (k.de) return k.de; var m = /assets\.tcgdex\.net\/de\/[^\/]+\/([^\/]+)\/([^\/?#]+)$/.exec(k.bild || ''); return m && k.set && m[1] === k.set.id ? m[1] + '-' + m[2] : null; }
 function pkSets() { // nach Set gruppiert: „2 von 165“
   var m = {}; pkKarten().forEach(function (k) { var id = (k.set && k.set.id) || '?'; var e = m[id] || (m[id] = { id: id, set: k.set || { name: 'Unbekannt' }, karten: [], ids: {}, wert: 0 });
-    e.karten.push(k); e.ids[k.cid] = 1; var p = pkPreis(k); if (p) e.wert += p * k.n; });
+    e.karten.push(k); e.ids[pkDeId(k) || k.cid] = 1; var p = pkPreis(k); if (p) e.wert += p * k.n; });
   return Object.keys(m).map(function (k) { var e = m[k]; e.hab = Object.keys(e.ids).length; return e; }).sort(function (a, b) { return b.wert - a.wert || b.hab - a.hab; });
 }
 function pkVariante(v) { return { n: 'Normal', r: 'Reverse Holo', h: 'Holo' }[v] || 'Normal'; }
@@ -5062,7 +5064,7 @@ function pkSetZeigen(id) {
     + '<div id="pkFehlBox"><div class="pksek">Fehlen noch</div><div class="pkfsum">Lade die Kartenliste des Sets …</div></div>';
   pkKachelnAn(K); K.dataset.set = id; delete K.dataset.karte; if (halt) K.scrollTop = halt;
   $('pkSort').onclick = function () { try { localStorage.setItem('cockpit_pksort', srt === 'nr' ? 'preis' : 'nr'); } catch (x) {} pkSetZeigen(id); }; /* ein Tipp irgendwo auf den Schalter stellt um; gemerkt */
-  var hab = {}; e.karten.forEach(function (k) { hab[k.cid] = 1; });
+  var hab = {}; e.karten.forEach(function (k) { hab[k.cid] = 1; var d = pkDeId(k); if (d) hab[d] = 1; });
   pkFehlende(id, hab, function (Lall, voll, n) { /* (4.97, Andi 03.12.) „Was fehlt mir noch?“ */
     var box = $('pkFehlBox'); if (!box || K.dataset.set !== id) return;
     if (!Lall) { box.innerHTML = '<div class="pksek">Fehlen noch</div><div class="pkfsum">Die Kartenliste konnte gerade nicht geladen werden (Internet?).</div>'; return; }
