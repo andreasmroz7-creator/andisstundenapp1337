@@ -583,7 +583,7 @@ body.istoffline .sstand{color:#ff6b61}
 .pkset,.pkseal{display:flex;align-items:center;gap:12px;padding:11px 12px;margin:0 0 8px;border-radius:16px;background:#232323;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s}.pkset:active,.pkseal:active{transform:scale(.98)}
 .pklogo{width:64px;height:30px;object-fit:contain;flex:none}.pkfaecher{position:relative;width:66px;height:50px;flex:none}.pkfaecher img,.pkfaecher .pkleer{position:absolute;top:2px;left:50%;width:32px;height:45px;aspect-ratio:auto;margin-left:-16px;object-fit:cover;border-radius:3px;box-shadow:0 3px 8px rgba(0,0,0,.5);font-size:0;gap:0}.pkfaecher .pkleer svg{display:none}.pkfaecher>:nth-child(1){transform:rotate(-14deg) translateX(-14px);z-index:1}.pkfaecher>:nth-child(2){transform:rotate(14deg) translateX(14px);z-index:2}.pkfaecher>:last-child{transform:none;z-index:3}.pksetm{flex:1;min-width:0}.pksetm b,.pkseal b{display:block;font-size:15px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pksetm small,.pkseal small{display:block;color:var(--grau);font-size:12.5px;margin-top:2px}
 .pkseal>div:first-child,.pkseal>.pkstxt{flex:1;min-width:0}.pksbild{width:54px;height:54px;object-fit:contain;border-radius:11px;flex:none;background:transparent}.pksleer{width:54px;height:54px;border-radius:11px;flex:none;background:#2c2c2c;display:flex;align-items:center;justify-content:center;color:#6e6e73}.pksleer svg{width:26px;height:26px}.pksfoto{display:flex;align-items:center;gap:12px;margin:4px 0 12px}.pksfoto img{width:92px;height:92px;object-fit:contain;border-radius:14px;background:transparent}.pksfoto .pksleer{width:92px;height:92px;border-radius:14px}.pksfoto button{padding:10px 14px;border-radius:12px;border:1px solid var(--rand);background:#232323;color:var(--txt);font:inherit;font-size:14px;font-weight:600}.pkw{font-weight:650;white-space:nowrap}.pkohne{color:#ff9f0a;font-size:13px;font-weight:600}
-.pkbalken{height:5px;border-radius:3px;background:rgba(255,255,255,.1);margin-top:7px;overflow:hidden}.pkbalken i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#f2f2f2,#34c759);background-size:var(--bw,100%) 100%;background-repeat:no-repeat}
+.pkspr{display:block;margin-top:6px}.pkspr b{color:var(--txt);font-weight:650}.pkbalken{height:5px;border-radius:3px;background:rgba(255,255,255,.1);margin-top:7px;overflow:hidden}.pkbalken i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#f2f2f2,#34c759);background-size:var(--bw,100%) 100%;background-repeat:no-repeat}
 .pkgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .pkleer{width:100%;aspect-ratio:63/88;border-radius:7px;background:#2c2c2c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#6e6e73;font-size:11px;font-weight:600}
 .pkleer svg{width:30%;height:auto;opacity:.55}
@@ -853,7 +853,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '5.30';
+var VERSION = '5.31';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -5160,7 +5160,8 @@ function pkKarteZeigen(id) {
   var k = pkD.karten.filter(function (x) { return x.id === id; })[0]; if (!k) return; var K0 = $('pk2Koerper'); if ($('blattPk2').classList.contains('offen') && K0.dataset.set) pkSetPos[K0.dataset.set] = K0.scrollTop;
   if ($('blattPk2').classList.contains('offen') && K0.dataset.set) pkVonSet = K0.dataset.set; else if (!K0.dataset.karte) pkVonSet = null;
   var K = pk2(k.name), p = pkPreis(k); K.dataset.karte = id;
-  K.innerHTML = '<div class="pkdetail"><img alt="" src="' + pkKBild(k, 'high.webp') + '"><b>' + esc(k.name) + '</b><small>' + esc(k.set && k.set.name || '') + ' · ' + esc(k.nr) + (k.set && k.set.off ? '/' + k.set.off : '') + (k.rar ? ' · ' + esc(k.rar) : '') + '</small>'
+  K.innerHTML = '<div class="pkdetail"><img alt="" src="' + pkKBild(k, 'high.webp') + '"><b>' + esc(k.name) + '</b><small>' + esc(k.set && k.set.name || '') + ' · ' + esc(pkDeNr(k)) + (k.set && k.set.off ? '/' + k.set.off : '') + (k.rar ? ' · ' + esc(k.rar) : '') + '</small>'
+    + '<small class="pkspr">Sprache: <b>' + ({ DE: 'Deutsch', JP: 'Japanisch', CN: 'Chinesisch', EN: 'Englisch' }[pkSprache(k)] || pkSprache(k)) + '</b>' + (pkDeNr(k) !== String(k.nr) ? ' · Nummer auf der Karte: ' + esc(k.nr) : '') + '</small>' /* (5.31, Andi 13.12.: „in der Karte sichtbar, auf welcher Sprache ich sie habe“) */
     + '<div class="pkpreis">' + (p != null ? euroH(p) : 'Kein Preis') + '<small>pro Karte · Cardmarket Trend' + (k.n > 1 && p ? ' · zusammen ' + euro(p * k.n) : '') + '</small></div>'
     + '<div class="pkvar">' + ['n', 'r', 'h'].map(function (v) { return '<button type="button" data-v="' + v + '"' + (k.v === v ? ' class="an"' : '') + '>' + pkVariante(v) + '</button>'; }).join('') + '</div>'
     + '<div class="pkzahl"><button type="button" id="pkMinus">−</button><span>' + k.n + '×</span><button type="button" id="pkPlus">+</button></div>'
