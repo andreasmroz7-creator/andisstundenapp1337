@@ -853,7 +853,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '5.24';
+var VERSION = '5.25';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -5076,11 +5076,11 @@ function pkSetZeigen(id) {
   var e = pkSets().filter(function (x) { return x.id === id; })[0]; if (!e) { blattZu($('blattPk2')); pkZeichnen(); return; }
   var K0s = $('pk2Koerper'), halt = K0s.dataset.set === id ? K0s.scrollTop : 0; /* (4.98) beim Umsortieren an der Stelle bleiben */
   var srt = 'nr'; try { srt = localStorage.getItem('cockpit_pksort') || 'nr'; } catch (x) {}
-  var JP = PK_JPSET[id], jpNr = JP ? pkJpNrFn(e) : null;
+  var JPI = PK_JPSET[id], jpNr = JPI ? pkJpNrFn(e) : null, JP = null; /* (5.25, Andi 13.12.: „doch wieder die deutschen Nummern, daneben JP und die japanische Nummer“) Sortierung/Fehlliste wieder deutsch, JP-Nr. nur als Beschriftung */
   var nrS = JP ? function (a, b) { var x = jpNr(a), y = jpNr(b); if (!x !== !y) return x ? -1 : 1; return (x || pkDeNr(a)).localeCompare(y || pkDeNr(b), 'de', { numeric: true }) || String(a.sp || '').localeCompare(String(b.sp || '')); }
     : function (a, b) { return pkDeNr(a).localeCompare(pkDeNr(b), 'de', { numeric: true }) || String(a.nr).localeCompare(String(b.nr), 'de', { numeric: true }); }; /* (5.20) nach deutscher Nummer; (5.21) JP-Sets nach JP-Nummer */
-  var kLab = function (k) { if (!JP) return null; var j = jpNr(k); /* (5.24) Holo hängt pkKachel selbst an (vorher doppelt) */
-    return k.sp === 'ja' ? j + ' · JP' : (j ? j + ' · DE ' + pkDeNr(k) : 'DE ' + pkDeNr(k) + ' · nur im dt. Set'); };
+  var kLab = function (k) { if (!JPI) return null; var j = jpNr(k), d = pkDeNr(k); /* (5.24) Holo hängt pkKachel selbst an */
+    return k.sp === 'ja' ? d + ' · JP ' + k.nr : d + ' · DE' + (j ? ' · JP ' + j : ' · nur dt. Set'); };
   var jHab = 0, jOff = JP ? JP.off : 0; if (JP) { var jm = {}; e.karten.forEach(function (k) { var j = jpNr(k); jm[j || 'de' + pkDeNr(k)] = 1; }); jHab = Object.keys(jm).length; }
   var sortier = function (L, pf) { return L.slice().sort(srt === 'preis' ? function (a, b) { var x = pf(a), y = pf(b); if (x == null && y == null) return nrS(a, b); if (x == null) return 1; if (y == null) return -1; return y - x || nrS(a, b); } : nrS); };
   var K = pk2(e.set.name || id), L = sortier(e.karten, pkPreis);
@@ -5098,13 +5098,14 @@ function pkSetZeigen(id) {
     if (!Lall && fId !== id) { fId = id; hab0 = hab; off = e.set.off || 0; pkFehlende(id, hab, zeig); return; } /* (5.21) JP-Liste nicht ladbar → deutsche Liste */
     if (!Lall) { box.innerHTML = '<div class="pksek">Fehlen noch</div><div class="pkfsum">Die Kartenliste konnte gerade nicht geladen werden (Internet?).</div>'; return; }
     var F = Lall.filter(function (k) { return !hab0[k.id]; }); if (JP && fId !== id) F = pkJpDeutsch(JP, F, e); /* (5.23) */
+    var fRev = {}; if (JPI && fId === id) { for (var jj in JPI.zuDe) fRev[JPI.zuDe[jj]] = jj; e.karten.forEach(function (k) { if (k.sp === 'ja' && pkDeId(k)) fRev[pkDeNr(k)] = String(k.nr); }); } /* (5.25) JP-Nr. auch bei fehlenden */
     var haupt = F.filter(function (k) { var z = parseInt(k.nr, 10); return off && z && z <= off; }).length, extra = F.length - haupt;
     var sum = 0, mitP = 0; F.forEach(function (k) { if (k.p) { sum += k.p; mitP++; } });
     if (!F.length) { box.innerHTML = '<div class="pksek">Fehlen noch</div><div class="pkfsum">Nichts – das Set ist komplett! 🎉</div>'; return; }
     box.innerHTML = '<div class="pksek">Fehlen noch · ' + F.length + ' Karte' + (F.length === 1 ? '' : 'n') + '</div>'
       + '<div class="pkfsum">' + (off ? 'Haupt-Set (bis ' + off + '): <b>' + haupt + '</b> fehlen' + (extra ? ' · Extra-/Geheimkarten: <b>' + extra + '</b>' : '') + '<br>' : '')
       + (voll ? 'Alle fehlenden zusammen: ca. <b>' + euroH(sum) + '</b>' + (mitP < F.length ? ' (' + (F.length - mitP) + ' ohne Preis)' : '') : 'Preise werden geladen … ' + (n || 0) + ' von ' + F.length) + '</div>'
-      + '<div class="pkgrid">' + sortier(F, function (k) { return k.p; }).map(function (k) { return '<button type="button" class="pkk pkfehlt" data-f="' + esc(k.id) + '"><img alt="" loading="lazy" src="' + (k.img ? esc(k.img) : 'data:,') + '"><b>' + esc(k.name) + '</b><small>' + esc(k.nr) + (off ? '/' + off : '') + '</small><span>' + (k.p != null ? euroH(k.p) : '–') + '</span></button>'; }).join('') + '</div>';
+      + '<div class="pkgrid">' + sortier(F, function (k) { return k.p; }).map(function (k) { return '<button type="button" class="pkk pkfehlt" data-f="' + esc(k.id) + '"><img alt="" loading="lazy" src="' + (k.img ? esc(k.img) : 'data:,') + '"><b>' + esc(k.name) + '</b><small>' + esc(k.nr) + (off ? '/' + off : '') + (fRev[k.nr] ? ' · JP ' + fRev[k.nr] : '') + '</small><span>' + (k.p != null ? euroH(k.p) : '–') + '</span></button>'; }).join('') + '</div>';
     [].forEach.call(box.querySelectorAll('[data-f]'), function (b) { b.onclick = function () { var f = F.filter(function (x) { return x.id === b.dataset.f; })[0]; if (f) pkFehltZeigen(f, fId, id, off); }; }); /* (5.22) graue Karten antippbar */
   };
   if (JP) { fId = 'ja:' + JP.id; off = JP.off; hab0 = {}; e.karten.forEach(function (k) { var j = jpNr(k); if (j) hab0[JP.id + '-' + j] = 1; }); }
