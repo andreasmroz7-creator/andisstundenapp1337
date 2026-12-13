@@ -853,7 +853,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '5.26';
+var VERSION = '5.27';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -5013,6 +5013,7 @@ function pkZeigen() { $('blattPk').classList.add('offen'); pkZeichnen(); if (dat
 function pkStandTxt() { var t = 0; pkKarten().forEach(function (k) { var a = pkP[k.id], b = pkMac && pkMac.karten && pkMac.karten[k.id]; t = Math.max(t, a && a.t || 0, b && b.t || 0); });
   return t ? 'Preise: Cardmarket (Trend) · Stand ' + new Date(t).toLocaleString('de-DE', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Preise: Cardmarket (Trend)'; }
 var pkTopN = 6; // (5.06, Andi 05.12.) wertvollste Karten: mit dem Pfeil nach unten mehr laden
+var pkSetsAlle = false; /* (5.27, Andi 13.12.: „nur die 4–5 Sets mit den meisten Karten, Pfeil nach unten für alle“) */
 function pkZeichnen() {
   var K = $('pkKoerper'), S = pkSumme(), SE = pkSets(), SL = pkSealed(), KA = pkKarten();
   var ssrt = 'wert'; try { ssrt = localStorage.getItem('cockpit_pksetsort') || 'wert'; } catch (x) {} /* (5.06, Andi 05.12.) Sets nach Wert oder nach Anzahl Karten */
@@ -5022,9 +5023,12 @@ function pkZeichnen() {
   h += '<div class="pkknoepfe"><button type="button" id="pkScan"><svg viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><rect x="8.5" y="7" width="7" height="10" rx="1.2"/></svg>Karte scannen</button>'
     + '<button type="button" id="pkSuch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>Suchen</button><button type="button" id="pkSealNeu"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg>Box / Sealed</button></div>';
   if (!KA.length && !SL.length) h += '<p class="hinweis" style="text-align:center;margin:26px 10px">Noch nichts drin. Tippe auf „Karte scannen“ und halte eine Karte in den Rahmen – sie wird erkannt und landet automatisch im richtigen Set.</p>';
+  var SEalle = SE, PK_SETS_KURZ = 4;
+  if (!pkSetsAlle && SE.length > PK_SETS_KURZ + 1) SE = SE.slice().sort(function (a, b) { return b.hab - a.hab || b.wert - a.wert; }).slice(0, PK_SETS_KURZ);
   if (SE.length) h += '<div class="pksekz"><div class="pksek">Sets</div><div class="seg pksort pksetsort" id="pkSetSort"><button type="button" data-v="wert"' + (ssrt !== 'karten' ? ' class="an"' : '') + '>Wert</button><button type="button" data-v="karten"' + (ssrt === 'karten' ? ' class="an"' : '') + '>Karten</button></div></div>' + SE.map(function (e) { var off = e.set.off || 0, q = off ? Math.min(100, e.hab / off * 100) : 0;
     return '<div class="pkset" data-set="' + esc(e.id) + '">' + '<div class="pkfaecher">' + e.karten.slice().sort(function (x, y) { return (pkPreis(y) || 0) - (pkPreis(x) || 0); }).slice(0, 3).reverse().map(function (k) { return '<img alt="" src="' + pkKBild(k, 'low.webp') + '">'; }).join('') + '</div>'
-      + '<div class="pksetm"><b>' + esc(e.set.name || e.id) + '</b><small>' + e.hab + (off ? ' von ' + off : '') + ' Karten</small>' + (off ? '<div class="pkbalken"><i style="width:' + q.toFixed(1) + '%"></i></div>' : '') + '</div><div class="pkw">' + euroH(e.wert) + '</div></div>'; }).join('');
+      + '<div class="pksetm"><b>' + esc(e.set.name || e.id) + '</b><small>' + e.hab + (off ? ' von ' + off : '') + ' Karten</small>' + (off ? '<div class="pkbalken"><i style="width:' + q.toFixed(1) + '%"></i></div>' : '') + '</div><div class="pkw">' + euroH(e.wert) + '</div></div>'; }).join('')
+    + (SEalle.length > PK_SETS_KURZ + 1 ? '<div class="pkmehrz"><button type="button" class="kugel" id="pkSetsMehr" aria-label="' + (pkSetsAlle ? 'Weniger Sets' : 'Alle Sets') + '"><svg viewBox="0 0 24 24"><path d="' + (pkSetsAlle ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6') + '"/></svg></button><small>' + (pkSetsAlle ? 'alle ' + SEalle.length + ' Sets – wieder weniger' : PK_SETS_KURZ + ' von ' + SEalle.length + ' Sets – alle zeigen') + '</small></div>' : '');
   if (SL.length) h += '<div class="pksek">Sealed</div>' + SL.map(function (s) { return '<div class="pkseal" data-s="' + esc(s.id) + '">' + (s.bild ? '<img class="pksbild" alt="" loading="lazy" src="' + esc(s.bild) + '">' : PK_SLEER) + '<div class="pkstxt"><b>' + esc(s.name) + '</b><small>' + esc(s.typ || 'Sealed') + (s.n > 1 ? ' · ' + s.n + ' Stück' : '') + (s.kauf ? ' · gekauft für ' + euro(s.kauf) : '') + '</small></div><div class="pkw">' + (s.preis ? euroH(s.preis * s.n) : '<span class="pkohne">Preis fehlt</span>') + '</div></div>'; }).join('');
   var alleTop = KA.filter(function (k) { return pkPreis(k); }).sort(function (a, b) { return pkPreis(b) - pkPreis(a); }), top = alleTop.slice(0, pkTopN);
   if (top.length) h += '<div class="pksek">Wertvollste Karten</div><div class="pkgrid">' + top.map(pkKachel).join('') + '</div>'
@@ -5032,6 +5036,7 @@ function pkZeichnen() {
   if (K.__h === h && K.__f && K.firstChild === K.__f) return; /* (4.94, Andi 02.12.) nichts geändert: nicht neu aufbauen, sonst blinken die Bilder */
   K.innerHTML = h; K.__h = h; K.__f = K.firstChild;
   if ($('pkSetSort')) $('pkSetSort').onclick = function () { try { localStorage.setItem('cockpit_pksetsort', ssrt === 'karten' ? 'wert' : 'karten'); } catch (x) {} pkZeichnen(); }; /* ein Tipp irgendwo auf den Schalter stellt um */
+  if ($('pkSetsMehr')) $('pkSetsMehr').onclick = function () { var y = K.scrollTop; pkSetsAlle = !pkSetsAlle; pkZeichnen(); K.scrollTop = y; };
   if ($('pkTopMehr')) $('pkTopMehr').onclick = function () { var y = K.scrollTop; pkTopN = pkTopN < alleTop.length ? pkTopN + 12 : 6; pkZeichnen(); if (pkTopN > 6) K.scrollTop = y; };
   $('pkScan').onclick = pkScanAuf; $('pkSuch').onclick = pkSucheZeigen; $('pkSealNeu').onclick = function () { pkSealForm(null); };
   [].forEach.call(K.querySelectorAll('.pkset'), function (el) { el.onclick = function () { pkSetZeigen(el.dataset.set); }; });
