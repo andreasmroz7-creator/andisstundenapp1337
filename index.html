@@ -853,7 +853,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '5.29';
+var VERSION = '5.30';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -5031,7 +5031,7 @@ function pkZeichnen() {
     + (SEalle.length > PK_SETS_KURZ + 1 ? '<div class="pkmehrz"><button type="button" class="kugel" id="pkSetsMehr" aria-label="' + (pkSetsAlle ? 'Weniger Sets' : 'Alle Sets') + '"><svg viewBox="0 0 24 24"><path d="' + (pkSetsAlle ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6') + '"/></svg></button><small>' + (pkSetsAlle ? 'alle ' + SEalle.length + ' Sets – wieder weniger' : PK_SETS_KURZ + ' von ' + SEalle.length + ' Sets – alle zeigen') + '</small></div>' : '');
   if (SL.length) h += '<div class="pksek">Sealed</div>' + SL.map(function (s) { return '<div class="pkseal" data-s="' + esc(s.id) + '">' + (s.bild ? '<img class="pksbild" alt="" loading="lazy" src="' + esc(s.bild) + '">' : PK_SLEER) + '<div class="pkstxt"><b>' + esc(s.name) + '</b><small>' + esc(s.typ || 'Sealed') + (s.n > 1 ? ' · ' + s.n + ' Stück' : '') + (s.kauf ? ' · gekauft für ' + euro(s.kauf) : '') + '</small></div><div class="pkw">' + (s.preis ? euroH(s.preis * s.n) : '<span class="pkohne">Preis fehlt</span>') + '</div></div>'; }).join('');
   var alleTop = KA.filter(function (k) { return pkPreis(k); }).sort(function (a, b) { return pkPreis(b) - pkPreis(a); }), top = alleTop.slice(0, pkTopN);
-  if (top.length) h += '<div class="pksek">Wertvollste Karten</div><div class="pkgrid">' + top.map(function (k) { return pkKachel(k); }).join('') + '</div>'
+  if (top.length) h += '<div class="pksek">Wertvollste Karten</div><div class="pkgrid">' + top.map(function (k) { return pkKachel(k, pkDeNr(k) + ' · ' + pkSprache(k)); }) /* (5.30, Andi 13.12.) hier nur deutsche Nummer + Land */.join('') + '</div>'
     + (alleTop.length > 6 ? '<div class="pkmehrz"><button type="button" class="kugel" id="pkTopMehr" aria-label="' + (top.length < alleTop.length ? 'Mehr Karten' : 'Weniger Karten') + '"><svg viewBox="0 0 24 24"><path d="' + (top.length < alleTop.length ? 'M6 9l6 6 6-6' : 'M6 15l6-6 6 6') + '"/></svg></button><small>' + (top.length < alleTop.length ? top.length + ' von ' + alleTop.length + ' – mehr zeigen' : 'alle ' + alleTop.length + ' – wieder weniger') + '</small></div>' : '');
   if (K.__h === h && K.__f && K.firstChild === K.__f) return; /* (4.94, Andi 02.12.) nichts geändert: nicht neu aufbauen, sonst blinken die Bilder */
   K.innerHTML = h; K.__h = h; K.__f = K.firstChild;
