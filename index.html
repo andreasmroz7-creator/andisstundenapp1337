@@ -853,7 +853,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '5.23';
+var VERSION = '5.24';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -5069,7 +5069,8 @@ function pkJpDeutsch(JP, L, e) { /* fehlende JP-Karten: deutscher Name + deutsch
   return L.map(function (k) { var nr = String(k.nr), d = JP.zuDe[nr] || (eig[nr] && eig[nr].de), x = {}; for (var a in k) x[a] = k[a];
     if (d) { x.name = JP.deName[d] || (eig[nr] && eig[nr].name) || k.name; x.orig = k.name; if (!k.img || /tcgplayer/.test(k.img)) x.img = 'https://assets.tcgdex.net/de/' + JP.deSet + '/' + d + '/low.webp'; x.deNr = d; }
     return x; }); }
-function pkJpNrFn(e) { var m = {}; e.karten.forEach(function (k) { if (k.sp === 'ja' && pkDeId(k)) m[pkDeNr(k)] = String(k.nr); });
+function pkJpNrFn(e) { var m = {}, J = PK_JPSET[e.id]; if (J && J.zuDe) for (var j in J.zuDe) m[J.zuDe[j]] = j; /* (5.24) auch ohne eigene JP-Karte: DE 101 → JP 099 */
+  e.karten.forEach(function (k) { if (k.sp === 'ja' && pkDeId(k)) m[pkDeNr(k)] = String(k.nr); });
   return function (k) { return k.sp === 'ja' ? String(k.nr) : (m[pkDeNr(k)] || ''); }; }
 function pkSetZeigen(id) {
   var e = pkSets().filter(function (x) { return x.id === id; })[0]; if (!e) { blattZu($('blattPk2')); pkZeichnen(); return; }
@@ -5078,8 +5079,8 @@ function pkSetZeigen(id) {
   var JP = PK_JPSET[id], jpNr = JP ? pkJpNrFn(e) : null;
   var nrS = JP ? function (a, b) { var x = jpNr(a), y = jpNr(b); if (!x !== !y) return x ? -1 : 1; return (x || pkDeNr(a)).localeCompare(y || pkDeNr(b), 'de', { numeric: true }) || String(a.sp || '').localeCompare(String(b.sp || '')); }
     : function (a, b) { return pkDeNr(a).localeCompare(pkDeNr(b), 'de', { numeric: true }) || String(a.nr).localeCompare(String(b.nr), 'de', { numeric: true }); }; /* (5.20) nach deutscher Nummer; (5.21) JP-Sets nach JP-Nummer */
-  var kLab = function (k) { if (!JP) return null; var j = jpNr(k), v = k.v !== 'n' ? ' · ' + (k.v === 'r' ? 'Reverse' : 'Holo') : '';
-    return k.sp === 'ja' ? j + ' · JP' + v : (j ? j + ' · DE ' + pkDeNr(k) : 'DE ' + pkDeNr(k) + ' (nur DE)') + v; };
+  var kLab = function (k) { if (!JP) return null; var j = jpNr(k); /* (5.24) Holo hängt pkKachel selbst an (vorher doppelt) */
+    return k.sp === 'ja' ? j + ' · JP' : (j ? j + ' · DE ' + pkDeNr(k) : 'DE ' + pkDeNr(k) + ' · nur im dt. Set'); };
   var jHab = 0, jOff = JP ? JP.off : 0; if (JP) { var jm = {}; e.karten.forEach(function (k) { var j = jpNr(k); jm[j || 'de' + pkDeNr(k)] = 1; }); jHab = Object.keys(jm).length; }
   var sortier = function (L, pf) { return L.slice().sort(srt === 'preis' ? function (a, b) { var x = pf(a), y = pf(b); if (x == null && y == null) return nrS(a, b); if (x == null) return 1; if (y == null) return -1; return y - x || nrS(a, b); } : nrS); };
   var K = pk2(e.set.name || id), L = sortier(e.karten, pkPreis);
