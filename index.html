@@ -853,7 +853,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '5.19';
+var VERSION = '5.20';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -5048,14 +5048,16 @@ function pkSetVonId(id) { var sid = String(id || '').replace(/-[^-]+$/, ''), S =
 function pkBildUrl(b, g) { return b ? esc(b) + (/^data:|\.(jpe?g|png|webp|gif|avif)(\?|#|$)/i.test(b) ? '' : '/' + g) : 'data:,'; } // (5.17) fertige Bilddateien (z. B. aus dem Netz) nicht mit /low.webp verlängern // ohne Bild → Fehler-Ereignis → einheitlicher „Kein Bild“-Platzhalter (.pkleer)
 function pkKBild(k, g) { // (4.91, Andi 02.12.) eigenes Foto > offizielles TCGdex-Bild (der Mac trägt es in preise.json ein, sobald es da ist) > gespeichertes Bild
   if (k.foto) return esc(k.foto); var m = pkMac && pkMac.karten && pkMac.karten[k.id]; return pkBildUrl((m && m.b) || k.bild || pkEB(k.name), g); }
-function pkKachel(k) { var p = pkPreis(k); return '<button type="button" class="pkk" data-k="' + esc(k.id) + '"><img alt="" loading="lazy" src="' + pkKBild(k, 'low.webp') + '">' + (k.n > 1 ? '<em>' + k.n + '×</em>' : '') + '<b>' + esc(k.name) + '</b><small>' + esc(k.nr) + (k.sp ? ' · ' + PK_SPNAME[k.sp] : '') + (k.v !== 'n' ? ' · ' + (k.v === 'r' ? 'Reverse' : 'Holo') : '') + '</small><span>' + (p != null ? euroH(p) : '–') + '</span></button>'; }
+// (5.20, Andi 13.12.: JP-Karte zeigte „111“, unten fehlte aber die deutsche 111) Im Set zählt die deutsche Nummer: vorne DE-Nr., dahinter die Nummer auf der Karte
+function pkDeNr(k) { var d = pkDeId(k); return d ? d.slice(d.lastIndexOf('-') + 1) : String(k.nr); }
+function pkKachel(k) { var p = pkPreis(k); return '<button type="button" class="pkk" data-k="' + esc(k.id) + '"><img alt="" loading="lazy" src="' + pkKBild(k, 'low.webp') + '">' + (k.n > 1 ? '<em>' + k.n + '×</em>' : '') + '<b>' + esc(k.name) + '</b><small>' + (pkDeNr(k) !== String(k.nr) ? esc(pkDeNr(k)) + ' · ' + (k.sp ? PK_SPNAME[k.sp] + ' ' : '') + esc(k.nr) : esc(k.nr) + (k.sp ? ' · ' + PK_SPNAME[k.sp] : '')) + (k.v !== 'n' ? ' · ' + (k.v === 'r' ? 'Reverse' : 'Holo') : '') + '</small><span>' + (p != null ? euroH(p) : '–') + '</span></button>'; }
 function pkKachelnAn(K) { [].forEach.call(K.querySelectorAll('.pkk'), function (el) { el.onclick = function () { pkKarteZeigen(el.dataset.k); }; }); }
 function pk2(titel) { $('pk2Titel').textContent = titel; $('blattPk2').classList.add('offen'); var K = $('pk2Koerper'); K.scrollTop = 0; delete K.dataset.set; delete K.dataset.karte; return K; }
 function pkSetZeigen(id) {
   var e = pkSets().filter(function (x) { return x.id === id; })[0]; if (!e) { blattZu($('blattPk2')); pkZeichnen(); return; }
   var K0s = $('pk2Koerper'), halt = K0s.dataset.set === id ? K0s.scrollTop : 0; /* (4.98) beim Umsortieren an der Stelle bleiben */
   var srt = 'nr'; try { srt = localStorage.getItem('cockpit_pksort') || 'nr'; } catch (x) {}
-  var nrS = function (a, b) { return String(a.nr).localeCompare(String(b.nr), 'de', { numeric: true }); };
+  var nrS = function (a, b) { return pkDeNr(a).localeCompare(pkDeNr(b), 'de', { numeric: true }) || String(a.nr).localeCompare(String(b.nr), 'de', { numeric: true }); }; /* (5.20) nach deutscher Nummer */
   var sortier = function (L, pf) { return L.slice().sort(srt === 'preis' ? function (a, b) { var x = pf(a), y = pf(b); if (x == null && y == null) return nrS(a, b); if (x == null) return 1; if (y == null) return -1; return y - x || nrS(a, b); } : nrS); };
   var K = pk2(e.set.name || id), L = sortier(e.karten, pkPreis);
   K.innerHTML = '<div class="pkkopf klein"><b>' + euroH(e.wert) + '</b><small>' + e.hab + (e.set.off ? ' von ' + e.set.off : '') + ' Karten · ' + L.reduce(function (a, x) { return a + x.n; }, 0) + ' Stück</small><div class="pkbalken"><i style="width:' + (e.set.off ? Math.min(100, e.hab / e.set.off * 100) : 0).toFixed(1) + '%"></i></div></div>'
