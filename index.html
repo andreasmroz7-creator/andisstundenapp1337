@@ -853,7 +853,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '5.31';
+var VERSION = '5.32';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -5161,7 +5161,7 @@ function pkKarteZeigen(id) {
   if ($('blattPk2').classList.contains('offen') && K0.dataset.set) pkVonSet = K0.dataset.set; else if (!K0.dataset.karte) pkVonSet = null;
   var K = pk2(k.name), p = pkPreis(k); K.dataset.karte = id;
   K.innerHTML = '<div class="pkdetail"><img alt="" src="' + pkKBild(k, 'high.webp') + '"><b>' + esc(k.name) + '</b><small>' + esc(k.set && k.set.name || '') + ' · ' + esc(pkDeNr(k)) + (k.set && k.set.off ? '/' + k.set.off : '') + (k.rar ? ' · ' + esc(k.rar) : '') + '</small>'
-    + '<small class="pkspr">Sprache: <b>' + ({ DE: 'Deutsch', JP: 'Japanisch', CN: 'Chinesisch', EN: 'Englisch' }[pkSprache(k)] || pkSprache(k)) + '</b>' + (pkDeNr(k) !== String(k.nr) ? ' · Nummer auf der Karte: ' + esc(k.nr) : '') + '</small>' /* (5.31, Andi 13.12.: „in der Karte sichtbar, auf welcher Sprache ich sie habe“) */
+    + '<small class="pkspr">Sprache: <b>' + ({ DE: 'Deutsch', JP: 'Japanisch', CN: 'Chinesisch', EN: 'Englisch' }[pkSprache(k)] || pkSprache(k)) + '</b>' + (pkDeNr(k) !== String(k.nr) ? ' · Nr. ' + esc(k.nr) : '') + '</small>' /* (5.31, Andi 13.12.: „in der Karte sichtbar, auf welcher Sprache ich sie habe“) */
     + '<div class="pkpreis">' + (p != null ? euroH(p) : 'Kein Preis') + '<small>pro Karte · Cardmarket Trend' + (k.n > 1 && p ? ' · zusammen ' + euro(p * k.n) : '') + '</small></div>'
     + '<div class="pkvar">' + ['n', 'r', 'h'].map(function (v) { return '<button type="button" data-v="' + v + '"' + (k.v === v ? ' class="an"' : '') + '>' + pkVariante(v) + '</button>'; }).join('') + '</div>'
     + '<div class="pkzahl"><button type="button" id="pkMinus">−</button><span>' + k.n + '×</span><button type="button" id="pkPlus">+</button></div>'
