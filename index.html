@@ -853,7 +853,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '5.22';
+var VERSION = '5.23';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -5054,7 +5054,21 @@ function pkKachel(k, lab) { var p = pkPreis(k); return '<button type="button" cl
 function pkKachelnAn(K) { [].forEach.call(K.querySelectorAll('.pkk'), function (el) { el.onclick = function () { pkKarteZeigen(el.dataset.k); }; }); }
 function pk2(titel) { $('pk2Titel').textContent = titel; $('blattPk2').classList.add('offen'); var K = $('pk2Koerper'); K.scrollTop = 0; delete K.dataset.set; delete K.dataset.karte; return K; }
 // (5.21, Andi 13.12.: „bei Dunkelnacht die japanische Reihenfolge, ich hab fast alles auf Japanisch“) Set in JP-Nummern zeigen; deutsche Karten auf die JP-Nummer umrechnen
-var PK_JPSET = { me05: { id: 'M5', off: 81 } };
+var PK_JPSET = { me05: { id: 'M5', off: 81, deSet: 'me/me05',
+  /* (5.23) JP-Nr. → DE-Nr. für Extra-Karten (AR/SR/SAR/MUR), damit fehlende Karten deutschen Namen + Bild bekommen */
+  zuDe: { '082': '085', '083': '086', '084': '087', '085': '088', '086': '089', '087': '090', '088': '091', '089': '092', '091': '093', '092': '094', '093': '095',
+    '094': '096', '095': '097', '096': '098', '097': '099', '098': '100', '099': '101', '100': '102', '101': '103',
+    '102': '110', '103': '107', '104': '105', '105': '106', '106': '113', '107': '104', '108': '111', '109': '108', '110': '112', '111': '109',
+    '112': '114', '113': '115', '114': '116', '115': '117', '116': '118', '117': '119', '118': '120' },
+  deName: { '085': 'Imantis', '086': 'Crimanzo', '087': 'Goldini', '088': 'Primarene', '089': 'Voltenso', '090': 'Lahmus', '091': 'Moruda', '092': 'Gaunux', '093': 'Bollterus', '094': 'Tukanon', '095': 'Amigento',
+    '096': 'Mantidea-ex', '097': 'Wailord-ex', '098': 'Mega-Zeraora-ex', '099': 'Mega-Skelabra-ex', '100': 'Rameidon-ex', '101': 'Mega-Darkrai-ex', '102': 'Morpeko-ex', '103': 'Mega-Stalobor-ex',
+    '104': 'Reif der Tapferkeit', '105': 'Schmetterhammer', '106': 'Düsterglocke', '107': 'Energie-Umschalter', '108': 'Gladios Finalkampf', '109': 'Gwynn', '110': 'Eisendefensive', '111': 'Mistys Vitalität', '112': 'Rüpel vom Corrosio-Clan', '113': 'Ungeheure Bombe',
+    '114': 'Mega-Zeraora-ex', '115': 'Mega-Skelabra-ex', '116': 'Mega-Darkrai-ex', '117': 'Morpeko-ex', '118': 'Gladios Finalkampf', '119': 'Gwynn', '120': 'Mega-Darkrai-ex' } } };
+function pkJpDeutsch(JP, L, e) { /* fehlende JP-Karten: deutscher Name + deutsches Bild (Nummern aus zuDe oder aus den eigenen Karten) */
+  var eig = {}; e.karten.forEach(function (k) { if (k.sp === 'ja' && pkDeId(k)) eig[String(k.nr)] = { de: pkDeNr(k), name: k.name }; });
+  return L.map(function (k) { var nr = String(k.nr), d = JP.zuDe[nr] || (eig[nr] && eig[nr].de), x = {}; for (var a in k) x[a] = k[a];
+    if (d) { x.name = JP.deName[d] || (eig[nr] && eig[nr].name) || k.name; x.orig = k.name; if (!k.img || /tcgplayer/.test(k.img)) x.img = 'https://assets.tcgdex.net/de/' + JP.deSet + '/' + d + '/low.webp'; x.deNr = d; }
+    return x; }); }
 function pkJpNrFn(e) { var m = {}; e.karten.forEach(function (k) { if (k.sp === 'ja' && pkDeId(k)) m[pkDeNr(k)] = String(k.nr); });
   return function (k) { return k.sp === 'ja' ? String(k.nr) : (m[pkDeNr(k)] || ''); }; }
 function pkSetZeigen(id) {
@@ -5082,7 +5096,7 @@ function pkSetZeigen(id) {
     var box = $('pkFehlBox'); if (!box || K.dataset.set !== id) return;
     if (!Lall && fId !== id) { fId = id; hab0 = hab; off = e.set.off || 0; pkFehlende(id, hab, zeig); return; } /* (5.21) JP-Liste nicht ladbar → deutsche Liste */
     if (!Lall) { box.innerHTML = '<div class="pksek">Fehlen noch</div><div class="pkfsum">Die Kartenliste konnte gerade nicht geladen werden (Internet?).</div>'; return; }
-    var F = Lall.filter(function (k) { return !hab0[k.id]; });
+    var F = Lall.filter(function (k) { return !hab0[k.id]; }); if (JP && fId !== id) F = pkJpDeutsch(JP, F, e); /* (5.23) */
     var haupt = F.filter(function (k) { var z = parseInt(k.nr, 10); return off && z && z <= off; }).length, extra = F.length - haupt;
     var sum = 0, mitP = 0; F.forEach(function (k) { if (k.p) { sum += k.p; mitP++; } });
     if (!F.length) { box.innerHTML = '<div class="pksek">Fehlen noch</div><div class="pkfsum">Nichts – das Set ist komplett! 🎉</div>'; return; }
@@ -5121,7 +5135,7 @@ var pkVonSet = null; // (4.94, Andi 02.12.) Karte aus einem Set geöffnet: „Zu
 function pkFehltZeigen(f, fId, setId, off) {
   var sp = pkSpVonSet(fId).sp; pkVonSet = setId; var K = pk2(f.name); K.dataset.karte = 'fehlt:' + f.id;
   var gross = f.img ? f.img.replace(/\/low\.webp$/, '/high.webp') : '';
-  K.innerHTML = '<div class="pkdetail"><img alt="" src="' + (gross ? esc(gross) : 'data:,') + '"' + (f.img && gross !== f.img ? ' onerror="this.onerror=null;this.src=\'' + esc(f.img) + '\'"' : '') + '><b>' + esc(f.name) + '</b><small>' + esc(f.nr) + (off ? '/' + off : '') + (sp !== 'de' ? ' · ' + PK_SPNAME[sp] : '') + ' · fehlt dir noch</small>'
+  K.innerHTML = '<div class="pkdetail"><img alt="" src="' + (gross ? esc(gross) : 'data:,') + '"' + (f.img && gross !== f.img ? ' onerror="this.onerror=null;this.src=\'' + esc(f.img) + '\'"' : '') + '><b>' + esc(f.name) + '</b><small>' + esc(f.nr) + (off ? '/' + off : '') + (sp !== 'de' ? ' · ' + PK_SPNAME[sp] : '') + (f.deNr ? ' · DE ' + esc(f.deNr) : '') + (f.orig ? ' · ' + esc(f.orig) : '') + ' · fehlt dir noch</small>'
     + '<div class="pkpreis">' + (f.p != null ? euroH(f.p) : 'Kein Preis') + '<small>Cardmarket Trend</small></div>'
     + '<div class="pksfoto" style="justify-content:center;margin:14px 0 4px"><button type="button" id="pkFhab">Hab ich – hinzufügen</button></div>'
     + '<a class="pklink2" target="_blank" rel="noopener" href="https://www.cardmarket.com/de/Pokemon/Products/Search?searchString=' + encodeURIComponent(f.name) + '">Auf Cardmarket ansehen</a></div>';
