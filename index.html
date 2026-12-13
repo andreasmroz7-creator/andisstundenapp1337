@@ -579,7 +579,7 @@ body.istoffline .sstand{color:#ff6b61}
 .pkverl{display:block;width:100%;height:40px;margin:10px 0 2px}
 .pkknoepfe{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:12px 0 6px}.pkknoepfe button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:13px 6px;border-radius:16px;border:1px solid var(--rand);background:#232323;color:var(--txt);font:inherit;font-size:13px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s}.pkknoepfe button:active{transform:scale(.97)}
 .pkknoepfe svg,.pkdetail svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.pksort{margin:4px 0 12px}.pkfehlt{opacity:.42;filter:grayscale(.85);cursor:default}.pkfsum{font-size:13.5px;color:var(--grau);line-height:1.5;margin:-2px 2px 10px}.pkfsum b{color:var(--txt)}.pksek{font-size:13px;color:var(--grau);font-weight:650;margin:18px 2px 8px;text-transform:uppercase;letter-spacing:.6px}
+.pksort{margin:4px 0 12px}.pkfehlt{opacity:.42;filter:grayscale(.85);cursor:pointer}.pkfsum{font-size:13.5px;color:var(--grau);line-height:1.5;margin:-2px 2px 10px}.pkfsum b{color:var(--txt)}.pksek{font-size:13px;color:var(--grau);font-weight:650;margin:18px 2px 8px;text-transform:uppercase;letter-spacing:.6px}
 .pkset,.pkseal{display:flex;align-items:center;gap:12px;padding:11px 12px;margin:0 0 8px;border-radius:16px;background:#232323;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s}.pkset:active,.pkseal:active{transform:scale(.98)}
 .pklogo{width:64px;height:30px;object-fit:contain;flex:none}.pkfaecher{position:relative;width:66px;height:50px;flex:none}.pkfaecher img,.pkfaecher .pkleer{position:absolute;top:2px;left:50%;width:32px;height:45px;aspect-ratio:auto;margin-left:-16px;object-fit:cover;border-radius:3px;box-shadow:0 3px 8px rgba(0,0,0,.5);font-size:0;gap:0}.pkfaecher .pkleer svg{display:none}.pkfaecher>:nth-child(1){transform:rotate(-14deg) translateX(-14px);z-index:1}.pkfaecher>:nth-child(2){transform:rotate(14deg) translateX(14px);z-index:2}.pkfaecher>:last-child{transform:none;z-index:3}.pksetm{flex:1;min-width:0}.pksetm b,.pkseal b{display:block;font-size:15px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pksetm small,.pkseal small{display:block;color:var(--grau);font-size:12.5px;margin-top:2px}
 .pkseal>div:first-child,.pkseal>.pkstxt{flex:1;min-width:0}.pksbild{width:54px;height:54px;object-fit:contain;border-radius:11px;flex:none;background:transparent}.pksleer{width:54px;height:54px;border-radius:11px;flex:none;background:#2c2c2c;display:flex;align-items:center;justify-content:center;color:#6e6e73}.pksleer svg{width:26px;height:26px}.pksfoto{display:flex;align-items:center;gap:12px;margin:4px 0 12px}.pksfoto img{width:92px;height:92px;object-fit:contain;border-radius:14px;background:transparent}.pksfoto .pksleer{width:92px;height:92px;border-radius:14px}.pksfoto button{padding:10px 14px;border-radius:12px;border:1px solid var(--rand);background:#232323;color:var(--txt);font:inherit;font-size:14px;font-weight:600}.pkw{font-weight:650;white-space:nowrap}.pkohne{color:#ff9f0a;font-size:13px;font-weight:600}
@@ -853,7 +853,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '5.21';
+var VERSION = '5.22';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -5089,7 +5089,8 @@ function pkSetZeigen(id) {
     box.innerHTML = '<div class="pksek">Fehlen noch · ' + F.length + ' Karte' + (F.length === 1 ? '' : 'n') + '</div>'
       + '<div class="pkfsum">' + (off ? 'Haupt-Set (bis ' + off + '): <b>' + haupt + '</b> fehlen' + (extra ? ' · Extra-/Geheimkarten: <b>' + extra + '</b>' : '') + '<br>' : '')
       + (voll ? 'Alle fehlenden zusammen: ca. <b>' + euroH(sum) + '</b>' + (mitP < F.length ? ' (' + (F.length - mitP) + ' ohne Preis)' : '') : 'Preise werden geladen … ' + (n || 0) + ' von ' + F.length) + '</div>'
-      + '<div class="pkgrid">' + sortier(F, function (k) { return k.p; }).map(function (k) { return '<div class="pkk pkfehlt"><img alt="" loading="lazy" src="' + (k.img ? esc(k.img) : 'data:,') + '"><b>' + esc(k.name) + '</b><small>' + esc(k.nr) + (off ? '/' + off : '') + '</small><span>' + (k.p != null ? euroH(k.p) : '–') + '</span></div>'; }).join('') + '</div>';
+      + '<div class="pkgrid">' + sortier(F, function (k) { return k.p; }).map(function (k) { return '<button type="button" class="pkk pkfehlt" data-f="' + esc(k.id) + '"><img alt="" loading="lazy" src="' + (k.img ? esc(k.img) : 'data:,') + '"><b>' + esc(k.name) + '</b><small>' + esc(k.nr) + (off ? '/' + off : '') + '</small><span>' + (k.p != null ? euroH(k.p) : '–') + '</span></button>'; }).join('') + '</div>';
+    [].forEach.call(box.querySelectorAll('[data-f]'), function (b) { b.onclick = function () { var f = F.filter(function (x) { return x.id === b.dataset.f; })[0]; if (f) pkFehltZeigen(f, fId, id, off); }; }); /* (5.22) graue Karten antippbar */
   };
   if (JP) { fId = 'ja:' + JP.id; off = JP.off; hab0 = {}; e.karten.forEach(function (k) { var j = jpNr(k); if (j) hab0[JP.id + '-' + j] = 1; }); }
   pkFehlende(fId, hab0, zeig);
@@ -5116,6 +5117,20 @@ function pkFehlende(id, hab, fertig0) { // Kartenliste des Sets (TCGdex) + Preis
   }).catch(function () { delete pkFehlLauf[id]; fertig(null, false); });
 }
 var pkVonSet = null; // (4.94, Andi 02.12.) Karte aus einem Set geöffnet: „Zurück“ führt wieder ins Set
+// (5.22, Andi 13.12.: „dass ich auf graue Karten auch drauf drücken kann“) fehlende Karte groß ansehen, Preis, Cardmarket, direkt hinzufügen
+function pkFehltZeigen(f, fId, setId, off) {
+  var sp = pkSpVonSet(fId).sp; pkVonSet = setId; var K = pk2(f.name); K.dataset.karte = 'fehlt:' + f.id;
+  var gross = f.img ? f.img.replace(/\/low\.webp$/, '/high.webp') : '';
+  K.innerHTML = '<div class="pkdetail"><img alt="" src="' + (gross ? esc(gross) : 'data:,') + '"' + (f.img && gross !== f.img ? ' onerror="this.onerror=null;this.src=\'' + esc(f.img) + '\'"' : '') + '><b>' + esc(f.name) + '</b><small>' + esc(f.nr) + (off ? '/' + off : '') + (sp !== 'de' ? ' · ' + PK_SPNAME[sp] : '') + ' · fehlt dir noch</small>'
+    + '<div class="pkpreis">' + (f.p != null ? euroH(f.p) : 'Kein Preis') + '<small>Cardmarket Trend</small></div>'
+    + '<div class="pksfoto" style="justify-content:center;margin:14px 0 4px"><button type="button" id="pkFhab">Hab ich – hinzufügen</button></div>'
+    + '<a class="pklink2" target="_blank" rel="noopener" href="https://www.cardmarket.com/de/Pokemon/Products/Search?searchString=' + encodeURIComponent(f.name) + '">Auf Cardmarket ansehen</a></div>';
+  $('pkFhab').onclick = function () { var b = this; b.disabled = true; b.textContent = 'Wird hinzugefügt …';
+    pkHol('cards/' + encodeURIComponent(f.id), sp).then(function (c) { if (!c) throw 0; return sp !== 'de' ? pkNeuA(c, sp) : pkNeu(c); }).then(function (k) {
+      if (k && k.wahl) { toast('Mehrere passende Karten – bitte über „Karte suchen“ hinzufügen'); b.disabled = false; b.textContent = 'Hab ich – hinzufügen'; return; }
+      try { localStorage.removeItem('cockpit_pkfehl2_' + fId); } catch (x) {} toast(f.name + ' hinzugefügt'); pkVonSet = null; pkSetZeigen(setId); })
+      .catch(function () { b.disabled = false; b.textContent = 'Hab ich – hinzufügen'; toast('Karte konnte nicht geladen werden'); }); };
+}
 function pkKarteZeigen(id) {
   var k = pkD.karten.filter(function (x) { return x.id === id; })[0]; if (!k) return; var K0 = $('pk2Koerper');
   if ($('blattPk2').classList.contains('offen') && K0.dataset.set) pkVonSet = K0.dataset.set; else if (!K0.dataset.karte) pkVonSet = null;
