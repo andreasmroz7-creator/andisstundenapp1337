@@ -853,7 +853,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '5.20';
+var VERSION = '5.21';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -5050,27 +5050,39 @@ function pkKBild(k, g) { // (4.91, Andi 02.12.) eigenes Foto > offizielles TCGde
   if (k.foto) return esc(k.foto); var m = pkMac && pkMac.karten && pkMac.karten[k.id]; return pkBildUrl((m && m.b) || k.bild || pkEB(k.name), g); }
 // (5.20, Andi 13.12.: JP-Karte zeigte „111“, unten fehlte aber die deutsche 111) Im Set zählt die deutsche Nummer: vorne DE-Nr., dahinter die Nummer auf der Karte
 function pkDeNr(k) { var d = pkDeId(k); return d ? d.slice(d.lastIndexOf('-') + 1) : String(k.nr); }
-function pkKachel(k) { var p = pkPreis(k); return '<button type="button" class="pkk" data-k="' + esc(k.id) + '"><img alt="" loading="lazy" src="' + pkKBild(k, 'low.webp') + '">' + (k.n > 1 ? '<em>' + k.n + '×</em>' : '') + '<b>' + esc(k.name) + '</b><small>' + (pkDeNr(k) !== String(k.nr) ? esc(pkDeNr(k)) + ' · ' + (k.sp ? PK_SPNAME[k.sp] + ' ' : '') + esc(k.nr) : esc(k.nr) + (k.sp ? ' · ' + PK_SPNAME[k.sp] : '')) + (k.v !== 'n' ? ' · ' + (k.v === 'r' ? 'Reverse' : 'Holo') : '') + '</small><span>' + (p != null ? euroH(p) : '–') + '</span></button>'; }
+function pkKachel(k, lab) { var p = pkPreis(k); return '<button type="button" class="pkk" data-k="' + esc(k.id) + '"><img alt="" loading="lazy" src="' + pkKBild(k, 'low.webp') + '">' + (k.n > 1 ? '<em>' + k.n + '×</em>' : '') + '<b>' + esc(k.name) + '</b><small>' + (lab != null ? esc(lab) : pkDeNr(k) !== String(k.nr) ? esc(pkDeNr(k)) + ' · ' + (k.sp ? PK_SPNAME[k.sp] + ' ' : '') + esc(k.nr) : esc(k.nr) + (k.sp ? ' · ' + PK_SPNAME[k.sp] : '')) + (k.v !== 'n' ? ' · ' + (k.v === 'r' ? 'Reverse' : 'Holo') : '') + '</small><span>' + (p != null ? euroH(p) : '–') + '</span></button>'; }
 function pkKachelnAn(K) { [].forEach.call(K.querySelectorAll('.pkk'), function (el) { el.onclick = function () { pkKarteZeigen(el.dataset.k); }; }); }
 function pk2(titel) { $('pk2Titel').textContent = titel; $('blattPk2').classList.add('offen'); var K = $('pk2Koerper'); K.scrollTop = 0; delete K.dataset.set; delete K.dataset.karte; return K; }
+// (5.21, Andi 13.12.: „bei Dunkelnacht die japanische Reihenfolge, ich hab fast alles auf Japanisch“) Set in JP-Nummern zeigen; deutsche Karten auf die JP-Nummer umrechnen
+var PK_JPSET = { me05: { id: 'M5', off: 81 } };
+function pkJpNrFn(e) { var m = {}; e.karten.forEach(function (k) { if (k.sp === 'ja' && pkDeId(k)) m[pkDeNr(k)] = String(k.nr); });
+  return function (k) { return k.sp === 'ja' ? String(k.nr) : (m[pkDeNr(k)] || ''); }; }
 function pkSetZeigen(id) {
   var e = pkSets().filter(function (x) { return x.id === id; })[0]; if (!e) { blattZu($('blattPk2')); pkZeichnen(); return; }
   var K0s = $('pk2Koerper'), halt = K0s.dataset.set === id ? K0s.scrollTop : 0; /* (4.98) beim Umsortieren an der Stelle bleiben */
   var srt = 'nr'; try { srt = localStorage.getItem('cockpit_pksort') || 'nr'; } catch (x) {}
-  var nrS = function (a, b) { return pkDeNr(a).localeCompare(pkDeNr(b), 'de', { numeric: true }) || String(a.nr).localeCompare(String(b.nr), 'de', { numeric: true }); }; /* (5.20) nach deutscher Nummer */
+  var JP = PK_JPSET[id], jpNr = JP ? pkJpNrFn(e) : null;
+  var nrS = JP ? function (a, b) { var x = jpNr(a), y = jpNr(b); if (!x !== !y) return x ? -1 : 1; return (x || pkDeNr(a)).localeCompare(y || pkDeNr(b), 'de', { numeric: true }) || String(a.sp || '').localeCompare(String(b.sp || '')); }
+    : function (a, b) { return pkDeNr(a).localeCompare(pkDeNr(b), 'de', { numeric: true }) || String(a.nr).localeCompare(String(b.nr), 'de', { numeric: true }); }; /* (5.20) nach deutscher Nummer; (5.21) JP-Sets nach JP-Nummer */
+  var kLab = function (k) { if (!JP) return null; var j = jpNr(k), v = k.v !== 'n' ? ' · ' + (k.v === 'r' ? 'Reverse' : 'Holo') : '';
+    return k.sp === 'ja' ? j + ' · JP' + v : (j ? j + ' · DE ' + pkDeNr(k) : 'DE ' + pkDeNr(k) + ' (nur DE)') + v; };
+  var jHab = 0, jOff = JP ? JP.off : 0; if (JP) { var jm = {}; e.karten.forEach(function (k) { var j = jpNr(k); jm[j || 'de' + pkDeNr(k)] = 1; }); jHab = Object.keys(jm).length; }
   var sortier = function (L, pf) { return L.slice().sort(srt === 'preis' ? function (a, b) { var x = pf(a), y = pf(b); if (x == null && y == null) return nrS(a, b); if (x == null) return 1; if (y == null) return -1; return y - x || nrS(a, b); } : nrS); };
   var K = pk2(e.set.name || id), L = sortier(e.karten, pkPreis);
-  K.innerHTML = '<div class="pkkopf klein"><b>' + euroH(e.wert) + '</b><small>' + e.hab + (e.set.off ? ' von ' + e.set.off : '') + ' Karten · ' + L.reduce(function (a, x) { return a + x.n; }, 0) + ' Stück</small><div class="pkbalken"><i style="width:' + (e.set.off ? Math.min(100, e.hab / e.set.off * 100) : 0).toFixed(1) + '%"></i></div></div>'
+  var hHab = JP ? jHab : e.hab, hOff = JP ? jOff : e.set.off;
+  K.innerHTML = '<div class="pkkopf klein"><b>' + euroH(e.wert) + '</b><small>' + hHab + (hOff ? ' von ' + hOff : '') + ' Karten' + (JP ? ' (JP-Set)' : '') + ' · ' + L.reduce(function (a, x) { return a + x.n; }, 0) + ' Stück</small><div class="pkbalken"><i style="width:' + (hOff ? Math.min(100, hHab / hOff * 100) : 0).toFixed(1) + '%"></i></div></div>'
     + '<div class="seg pksort" id="pkSort"><button type="button" data-v="nr"' + (srt === 'nr' ? ' class="an"' : '') + '>Nummer</button><button type="button" data-v="preis"' + (srt === 'preis' ? ' class="an"' : '') + '>Preis</button></div>'
-    + '<div class="pkgrid">' + L.map(pkKachel).join('') + '</div>'
+    + '<div class="pkgrid">' + L.map(function (k) { return pkKachel(k, kLab(k)); }).join('') + '</div>'
     + '<div id="pkFehlBox"><div class="pksek">Fehlen noch</div><div class="pkfsum">Lade die Kartenliste des Sets …</div></div>';
   pkKachelnAn(K); K.dataset.set = id; delete K.dataset.karte; if (halt) K.scrollTop = halt;
   $('pkSort').onclick = function () { try { localStorage.setItem('cockpit_pksort', srt === 'nr' ? 'preis' : 'nr'); } catch (x) {} pkSetZeigen(id); }; /* ein Tipp irgendwo auf den Schalter stellt um; gemerkt */
   var hab = {}; e.karten.forEach(function (k) { hab[k.cid] = 1; var d = pkDeId(k); if (d) hab[d] = 1; });
-  pkFehlende(id, hab, function (Lall, voll, n) { /* (4.97, Andi 03.12.) „Was fehlt mir noch?“ */
+  var fId = id, off = e.set.off || 0, hab0 = hab;
+  var zeig = function (Lall, voll, n) { /* (4.97, Andi 03.12.) „Was fehlt mir noch?“ */
     var box = $('pkFehlBox'); if (!box || K.dataset.set !== id) return;
+    if (!Lall && fId !== id) { fId = id; hab0 = hab; off = e.set.off || 0; pkFehlende(id, hab, zeig); return; } /* (5.21) JP-Liste nicht ladbar → deutsche Liste */
     if (!Lall) { box.innerHTML = '<div class="pksek">Fehlen noch</div><div class="pkfsum">Die Kartenliste konnte gerade nicht geladen werden (Internet?).</div>'; return; }
-    var F = Lall.filter(function (k) { return !hab[k.id]; }), off = e.set.off || 0;
+    var F = Lall.filter(function (k) { return !hab0[k.id]; });
     var haupt = F.filter(function (k) { var z = parseInt(k.nr, 10); return off && z && z <= off; }).length, extra = F.length - haupt;
     var sum = 0, mitP = 0; F.forEach(function (k) { if (k.p) { sum += k.p; mitP++; } });
     if (!F.length) { box.innerHTML = '<div class="pksek">Fehlen noch</div><div class="pkfsum">Nichts – das Set ist komplett! 🎉</div>'; return; }
@@ -5078,7 +5090,9 @@ function pkSetZeigen(id) {
       + '<div class="pkfsum">' + (off ? 'Haupt-Set (bis ' + off + '): <b>' + haupt + '</b> fehlen' + (extra ? ' · Extra-/Geheimkarten: <b>' + extra + '</b>' : '') + '<br>' : '')
       + (voll ? 'Alle fehlenden zusammen: ca. <b>' + euroH(sum) + '</b>' + (mitP < F.length ? ' (' + (F.length - mitP) + ' ohne Preis)' : '') : 'Preise werden geladen … ' + (n || 0) + ' von ' + F.length) + '</div>'
       + '<div class="pkgrid">' + sortier(F, function (k) { return k.p; }).map(function (k) { return '<div class="pkk pkfehlt"><img alt="" loading="lazy" src="' + (k.img ? esc(k.img) : 'data:,') + '"><b>' + esc(k.name) + '</b><small>' + esc(k.nr) + (off ? '/' + off : '') + '</small><span>' + (k.p != null ? euroH(k.p) : '–') + '</span></div>'; }).join('') + '</div>';
-  });
+  };
+  if (JP) { fId = 'ja:' + JP.id; off = JP.off; hab0 = {}; e.karten.forEach(function (k) { var j = jpNr(k); if (j) hab0[JP.id + '-' + j] = 1; }); }
+  pkFehlende(fId, hab0, zeig);
 }
 // (5.19, Andi 11.12.: „bei Karten, die mir fehlen, will ich Bilder sehen“) TCGdex hat für manche Sets (z. B. Klassische Sammlung) keine Bilder → Bild von TCGplayer über die productId
 function pkTpBild(cd) { var t = cd && cd.pricing && cd.pricing.tcgplayer; if (!t) return ''; for (var x in t) if (t[x] && t[x].productId) return 'https://tcgplayer-cdn.tcgplayer.com/product/' + t[x].productId + '_in_400x400.jpg'; return ''; }
