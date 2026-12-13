@@ -853,7 +853,7 @@ body.istoffline .sstand{color:#ff6b61}
 <script src="rechnen.js"></script>
 <script src="pdf.js"></script>
 <script>
-var VERSION = '5.28';
+var VERSION = '5.29';
 // (3.57, Andi 26.11. 07:30: im Nachweis stand „Urlaub 3,08, Urlaub la“ / „Anreisetag, Anreise la“) Notizen, die die App selbst anlegt (Urlaubsantrag, Anreise aus Plan/Reiseinfo), gehören nicht in die Bemerkung – eigene Notizen weiter schon
 function notizNachweis(x) { var n = String(x.notiz || '').trim(); if (!n || x.quelle || /\(automatisch\)\s*$/i.test(n) || /^(?:Urlaub|Anreise|Abreise|Krank\w*) laut /i.test(n)) return ''; return n; }
 var R = window.Rechnen;
@@ -4613,7 +4613,7 @@ function pkPreisAus(card, v) { // Cardmarket (EUR) aus der TCGdex-Karte: „-hol
 }
 // (5.04, Andi 05.12.) Japanische und chinesische Karten: Daten aus TCGdex „ja“ (die chinesischen 30-Jahre-Karten haben dieselben Nummern wie das japanische 30th CELEBRATION M6a).
 var PK_SP = 'de'; try { PK_SP = localStorage.getItem('cockpit_pksp') || 'de'; } catch (x) {}
-var PK_SPNAME = { de: 'DE', ja: 'JP', zh: 'CN' }, pkSetsLA = null;
+var PK_SPNAME = { de: 'DE', ja: 'JP', zh: 'CN', en: 'EN' }, pkSetsLA = null;
 function pkBasis(sp) { return 'https://api.tcgdex.net/v2/' + (sp === 'ja' || sp === 'zh' ? 'ja' : 'de') + '/'; }
 function pkSpVonSet(id) { var m = /^(ja|zh):(.+)$/.exec(String(id || '')); return m ? { sp: m[1], id: m[2] } : { sp: 'de', id: String(id || '') }; }
 var pkBremse = 0; // (5.07) TCGdex antwortet nicht / bremst: 2 Minuten lang keine Hintergrund-Abfragen
@@ -5031,7 +5031,7 @@ function pkZeichnen() {
     + (SEalle.length > PK_SETS_KURZ + 1 ? '<div class="pkmehrz"><button type="button" class="kugel" id="pkSetsMehr" aria-label="' + (pkSetsAlle ? 'Weniger Sets' : 'Alle Sets') + '"><svg viewBox="0 0 24 24"><path d="' + (pkSetsAlle ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6') + '"/></svg></button><small>' + (pkSetsAlle ? 'alle ' + SEalle.length + ' Sets – wieder weniger' : PK_SETS_KURZ + ' von ' + SEalle.length + ' Sets – alle zeigen') + '</small></div>' : '');
   if (SL.length) h += '<div class="pksek">Sealed</div>' + SL.map(function (s) { return '<div class="pkseal" data-s="' + esc(s.id) + '">' + (s.bild ? '<img class="pksbild" alt="" loading="lazy" src="' + esc(s.bild) + '">' : PK_SLEER) + '<div class="pkstxt"><b>' + esc(s.name) + '</b><small>' + esc(s.typ || 'Sealed') + (s.n > 1 ? ' · ' + s.n + ' Stück' : '') + (s.kauf ? ' · gekauft für ' + euro(s.kauf) : '') + '</small></div><div class="pkw">' + (s.preis ? euroH(s.preis * s.n) : '<span class="pkohne">Preis fehlt</span>') + '</div></div>'; }).join('');
   var alleTop = KA.filter(function (k) { return pkPreis(k); }).sort(function (a, b) { return pkPreis(b) - pkPreis(a); }), top = alleTop.slice(0, pkTopN);
-  if (top.length) h += '<div class="pksek">Wertvollste Karten</div><div class="pkgrid">' + top.map(pkKachel).join('') + '</div>'
+  if (top.length) h += '<div class="pksek">Wertvollste Karten</div><div class="pkgrid">' + top.map(function (k) { return pkKachel(k); }).join('') + '</div>'
     + (alleTop.length > 6 ? '<div class="pkmehrz"><button type="button" class="kugel" id="pkTopMehr" aria-label="' + (top.length < alleTop.length ? 'Mehr Karten' : 'Weniger Karten') + '"><svg viewBox="0 0 24 24"><path d="' + (top.length < alleTop.length ? 'M6 9l6 6 6-6' : 'M6 15l6-6 6 6') + '"/></svg></button><small>' + (top.length < alleTop.length ? top.length + ' von ' + alleTop.length + ' – mehr zeigen' : 'alle ' + alleTop.length + ' – wieder weniger') + '</small></div>' : '');
   if (K.__h === h && K.__f && K.firstChild === K.__f) return; /* (4.94, Andi 02.12.) nichts geändert: nicht neu aufbauen, sonst blinken die Bilder */
   K.innerHTML = h; K.__h = h; K.__f = K.firstChild;
@@ -5054,8 +5054,9 @@ function pkBildUrl(b, g) { return b ? esc(b) + (/^data:|\.(jpe?g|png|webp|gif|av
 function pkKBild(k, g) { // (4.91, Andi 02.12.) eigenes Foto > offizielles TCGdex-Bild (der Mac trägt es in preise.json ein, sobald es da ist) > gespeichertes Bild
   if (k.foto) return esc(k.foto); var m = pkMac && pkMac.karten && pkMac.karten[k.id]; return pkBildUrl((m && m.b) || k.bild || pkEB(k.name), g); }
 // (5.20, Andi 13.12.: JP-Karte zeigte „111“, unten fehlte aber die deutsche 111) Im Set zählt die deutsche Nummer: vorne DE-Nr., dahinter die Nummer auf der Karte
+function pkSprache(k) { return PK_SPNAME[k.sp] || 'DE'; } /* (5.29, Andi 13.12.: „dahinter JP, DE, EN, CN, damit man weiß, von wo die Karte ist“) */
 function pkDeNr(k) { var d = pkDeId(k); return d ? d.slice(d.lastIndexOf('-') + 1) : String(k.nr); }
-function pkKachel(k, lab) { var p = pkPreis(k); return '<button type="button" class="pkk" data-k="' + esc(k.id) + '"><img alt="" loading="lazy" src="' + pkKBild(k, 'low.webp') + '">' + (k.n > 1 ? '<em>' + k.n + '×</em>' : '') + '<b>' + esc(k.name) + '</b><small>' + (lab != null ? esc(lab) : pkDeNr(k) !== String(k.nr) ? esc(pkDeNr(k)) + ' · ' + (k.sp ? PK_SPNAME[k.sp] + ' ' : '') + esc(k.nr) : esc(k.nr) + (k.sp ? ' · ' + PK_SPNAME[k.sp] : '')) + (k.v !== 'n' ? ' · ' + (k.v === 'r' ? 'Reverse' : 'Holo') : '') + '</small><span>' + (p != null ? euroH(p) : '–') + '</span></button>'; }
+function pkKachel(k, lab) { var p = pkPreis(k); return '<button type="button" class="pkk" data-k="' + esc(k.id) + '"><img alt="" loading="lazy" src="' + pkKBild(k, 'low.webp') + '">' + (k.n > 1 ? '<em>' + k.n + '×</em>' : '') + '<b>' + esc(k.name) + '</b><small>' + (lab != null ? esc(lab) : pkDeNr(k) !== String(k.nr) ? esc(pkDeNr(k)) + ' · ' + pkSprache(k) + ' ' + esc(k.nr) : esc(k.nr) + ' · ' + pkSprache(k)) + (k.v !== 'n' ? ' · ' + (k.v === 'r' ? 'Reverse' : 'Holo') : '') + '</small><span>' + (p != null ? euroH(p) : '–') + '</span></button>'; }
 function pkKachelnAn(K) { [].forEach.call(K.querySelectorAll('.pkk'), function (el) { el.onclick = function () { pkKarteZeigen(el.dataset.k); }; }); }
 function pk2(titel) { $('pk2Titel').textContent = titel; $('blattPk2').classList.add('offen'); var K = $('pk2Koerper'); K.scrollTop = 0; delete K.dataset.set; delete K.dataset.karte; return K; }
 // (5.21, Andi 13.12.: „bei Dunkelnacht die japanische Reihenfolge, ich hab fast alles auf Japanisch“) Set in JP-Nummern zeigen; deutsche Karten auf die JP-Nummer umrechnen
